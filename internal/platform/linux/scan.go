@@ -42,11 +42,6 @@ var scanAPI struct {
 	variantGetHandle func(v uintptr) int32
 	variantGetBool   func(v uintptr) int32
 
-	// GStreamer sample/caps inspection
-	sampleGetCaps    func(sample uintptr) uintptr
-	capsGetStructure func(caps uintptr, index uint32) uintptr
-	structureGetInt  func(s uintptr, field *byte, value *int32) int32
-
 	// GTK modal dialog widgets
 	buttonNewWithLabel  func(label *byte) uintptr
 	windowSetModal      func(win uintptr, modal int32)
@@ -82,10 +77,6 @@ func bindScanCamera() bool {
 		if !loadSound() {
 			return
 		}
-		gstLib, err := purego.Dlopen("libgstreamer-1.0.so.0", purego.RTLD_NOW|purego.RTLD_LOCAL)
-		if err != nil {
-			return
-		}
 		bind := func(fn any, lib uintptr, name string) bool {
 			sym, err := purego.Dlsym(lib, name)
 			if err != nil {
@@ -103,9 +94,6 @@ func bindScanCamera() bool {
 			{&scanAPI.unixFDListGet, gioLib, "g_unix_fd_list_get"},
 			{&scanAPI.variantGetHandle, glibLib, "g_variant_get_handle"},
 			{&scanAPI.variantGetBool, glibLib, "g_variant_get_boolean"},
-			{&scanAPI.sampleGetCaps, gstLib, "gst_sample_get_caps"},
-			{&scanAPI.capsGetStructure, gstLib, "gst_caps_get_structure"},
-			{&scanAPI.structureGetInt, gstLib, "gst_structure_get_int"},
 			{&scanAPI.buttonNewWithLabel, gtkLib, "gtk_button_new_with_label"},
 			{&scanAPI.windowSetModal, gtkLib, "gtk_window_set_modal"},
 			{&scanAPI.windowSetTransient, gtkLib, "gtk_window_set_transient_for"},
@@ -560,18 +548,18 @@ func (sc *codeScanner) pullFrames(pipeline, sink, bus uintptr, fd int32) {
 	}
 }
 
-// extractSampleBGRA copies the BGRA bytes and dimensions out of a GstSample.
+// extractSampleBGRA copies the BGRA bytes and dimensions out of a GstSample of packed rows, as the camera and video frame pipelines negotiate.
 func extractSampleBGRA(sample uintptr) ([]byte, int, int) {
-	caps := scanAPI.sampleGetCaps(sample)
+	caps := gstSampleGetCaps(sample)
 	if caps == 0 {
 		return nil, 0, 0
 	}
-	st := scanAPI.capsGetStructure(caps, 0)
+	st := gstCapsGetStructure(caps, 0)
 	if st == 0 {
 		return nil, 0, 0
 	}
 	var w, h int32
-	if scanAPI.structureGetInt(st, cstr("width"), &w) == 0 || scanAPI.structureGetInt(st, cstr("height"), &h) == 0 || w <= 0 || h <= 0 {
+	if gstStructureGetInt(st, cstr("width"), &w) == 0 || gstStructureGetInt(st, cstr("height"), &h) == 0 || w <= 0 || h <= 0 {
 		return nil, 0, 0
 	}
 	buf := gstSampleGetBuffer(sample)

@@ -66,9 +66,13 @@ var (
 	gstBufferExtract          func(uintptr, uintptr, unsafe.Pointer, uintptr) uintptr
 	gstSampleGetBuffer        func(uintptr) uintptr
 	gstBufferGetFlags         func(uintptr) uint32
+	gstSampleGetCaps          func(uintptr) uintptr
+	gstCapsGetStructure       func(uintptr, uint32) uintptr
+	gstStructureGetInt        func(uintptr, *byte, *int32) int32
 	gstAppSrcPushBuffer       func(uintptr, uintptr) int32
 	gstAppSrcEndOfStream      func(uintptr) int32
 	gstAppSinkTryPullSample   func(uintptr, uint64) uintptr
+	gstAppSinkTryPullPreroll  func(uintptr, uint64) uintptr
 	gstAppSinkIsEOS           func(uintptr) int32
 	gstQueryNewLatency        func() uintptr
 	gstElementQuery           func(uintptr, uintptr) int32
@@ -134,6 +138,9 @@ func loadSound() bool {
 			bind(&gstBufferExtract, "gst_buffer_extract")
 			bind(&gstSampleGetBuffer, "gst_sample_get_buffer")
 			bind(&gstBufferGetFlags, "gst_buffer_get_flags")
+			bind(&gstSampleGetCaps, "gst_sample_get_caps")
+			bind(&gstCapsGetStructure, "gst_caps_get_structure")
+			bind(&gstStructureGetInt, "gst_structure_get_int")
 			bind(&gstQueryNewLatency, "gst_query_new_latency")
 			bind(&gstElementQuery, "gst_element_query")
 			bind(&gstQueryParseLatency, "gst_query_parse_latency")
@@ -162,6 +169,7 @@ func loadSound() bool {
 			purego.RegisterLibFunc(&gstAppSrcPushBuffer, app, "gst_app_src_push_buffer")
 			purego.RegisterLibFunc(&gstAppSrcEndOfStream, app, "gst_app_src_end_of_stream")
 			purego.RegisterLibFunc(&gstAppSinkTryPullSample, app, "gst_app_sink_try_pull_sample")
+			purego.RegisterLibFunc(&gstAppSinkTryPullPreroll, app, "gst_app_sink_try_pull_preroll")
 			purego.RegisterLibFunc(&gstAppSinkIsEOS, app, "gst_app_sink_is_eos")
 			purego.RegisterLibFunc(&gObjectSetProperty, gobjectLib, "g_object_set_property")
 			purego.RegisterLibFunc(&gObjectSetPtr, gobjectLib, "g_object_set")

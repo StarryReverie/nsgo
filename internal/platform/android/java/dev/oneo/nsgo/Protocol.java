@@ -189,6 +189,8 @@ final class Protocol {
                 return true;
             case EXT_VOICE:
                 return true;
+            case EXT_VIDEO_FRAME:
+                return true;
             default:
                 return false;
         }
@@ -318,6 +320,8 @@ final class Protocol {
     static final int EXT_NOTIFICATION = 27;
     /** Full-duplex voice I/O control and playback PCM frames for package audio/voice (voice_android.go, VoiceSession), answered by VOICE_REPORT. */
     static final int EXT_VOICE = 28;
+    /** Asks for a video frame for core.ExtractVideoFrame (VideoFrame): request ID, position in milliseconds, maximum edge and path, answered by VIDEO_FRAME_REPLY. */
+    static final int EXT_VIDEO_FRAME = 29;
 
     // Engine protocol version handshake constants (kept in sync with handshake.go).
     static final int PROTOCOL_VERSION = 2;
@@ -335,9 +339,11 @@ final class Protocol {
     static final long FEAT_TEXT_BATCH = 1L << 6;
     static final long FEAT_CLIPBOARD = 1L << 7;
     static final long FEAT_APP_SHORTCUTS = 1L << 8;
+    /** Reads EXT_VIDEO_FRAME and answers with VIDEO_FRAME_REPLY (featVideoFrames in handshake.go). */
+    static final long FEAT_VIDEO_FRAMES = 1L << 9;
     static final long SUPPORTED_FEATURES = FEAT_EXTENDED_MESSAGES | FEAT_BULK_TRANSFER | FEAT_MULTI_SURFACE
             | FEAT_GENERATION_FENCING | FEAT_PROCESS_CHANNEL | FEAT_NATIVE_CHECKPOINT | FEAT_TEXT_BATCH | FEAT_CLIPBOARD
-            | FEAT_APP_SHORTCUTS;
+            | FEAT_APP_SHORTCUTS | FEAT_VIDEO_FRAMES;
 
     /** Decoded Go reply to ENGINE_HANDSHAKE (EXT_ENGINE_HANDSHAKE payload after the sub-kind byte). */
     static final class HandshakeReply {
@@ -603,6 +609,8 @@ final class Protocol {
     static final int CAMERA_REPORT = 52;
     /** Full-duplex voice I/O reports and captured PCM frames from VoiceSession (voice_android.go). */
     static final int VOICE_REPORT = 53;
+    /** Answers EXT_VIDEO_FRAME: request ID, error ("" for none), display width and height, length in milliseconds, then the frame's PNG (VideoFrame, videoframe.go). */
+    static final int VIDEO_FRAME_REPLY = 54;
 
     // MemoryPressure levels, matching driver.MemoryPressure.
     static final int MEMORY_PRESSURE_WARNING = 1;

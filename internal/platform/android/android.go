@@ -170,6 +170,8 @@ const (
 	msgCameraReport = 52
 	// msgVoiceReport carries full-duplex voice I/O reports and captured PCM frames from VoiceSession.java (driver.ReportVoice).
 	msgVoiceReport = 53
+	// msgVideoFrameReply answers extVideoFrame: its request ID, an error ("" for none), the video's display size and length in milliseconds, then the frame as PNG (videoframe.go).
+	msgVideoFrameReply = 54
 )
 
 // Extended Go-to-Java message kinds, the sub-kind byte of a msgExtended message, kept in sync with Protocol.java's EXT_* constants (TestJavaExtendedKindsMatchGo). Each is extName = n, with n from 1 up: 0 is never a kind, so a msgExtended message whose sub-kind was left out is refused rather than read as one.
@@ -222,6 +224,8 @@ const (
 	extNotification = 27
 	// extVoice carries full-duplex voice I/O control commands and playback PCM frames for package audio/voice (VoiceSession.java), answered by msgVoiceReport.
 	extVoice = 28
+	// extVideoFrame asks the runtime's MediaMetadataRetriever (VideoFrame.java) for a frame for core.ExtractVideoFrame: request ID, position in milliseconds, maximum edge and path, answered by msgVideoFrameReply (videoframe.go).
+	extVideoFrame = 29
 	// extDownload carries a process-wide background download command as JSON, which NsgoEngine hands to BackgroundDownloadService.
 	extDownload = 5
 	// extGPUFrame submits an off-commit 3D GPU frame to GpuView.java, gpu.go's encoding.
@@ -487,6 +491,7 @@ func connect(opts Options) *surface {
 			driver.ReportAttest(attestUnavailable(msg))
 		}
 	})
+	videoFrames.surface.Store(s)
 	driver.ConnectDownloads(func(command driver.DownloadCommand) error {
 		msg := marshalDownloadCommandJSON(command)
 		err := s.sendExtended(extDownload, func(w *writer) { w.buf = append(w.buf, msg...) })
@@ -930,6 +935,8 @@ func (s *surface) serve(app engine.App, opts Options, test *testOpen) {
 			driver.ReportGameServices(slices.Clone(payload))
 		case msgAttestReport:
 			driver.ReportAttest(slices.Clone(payload))
+		case msgVideoFrameReply:
+			videoFrames.deliver(slices.Clone(payload))
 		case msgGPUEvent:
 			s.gpuEvent(&r)
 		case msgAudioOutputReport:

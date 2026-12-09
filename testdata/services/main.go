@@ -2,6 +2,8 @@
 package main
 
 import (
+	"context"
+
 	"github.com/nsgo-dev/nsgo"
 	"github.com/nsgo-dev/nsgo/core"
 )
@@ -12,6 +14,7 @@ func (allowAll) Allows(core.AccessRequest) bool { return true }
 func (allowAll) WebHosts() []string             { return nil }
 
 func main() {
+	go core.ExtractVideoFrame(context.Background(), "clip.mp4", core.VideoFrameOptions{})
 	nsgo.Run(func(cx *core.Scope) core.Node {
 		cx.AuthSession(func(redirect string) string { return "https://example.test/?r=" + redirect }, core.AuthSessionOptions{}, nil)
 		cx.SetClipboardImage([]byte{0x89, 'P', 'N', 'G'})
