@@ -84,7 +84,7 @@
 
 ## 快速開始
 
-安裝 [Go](https://go.dev/dl/) 1.27.5 或更新版本（建置 iOS、tvOS 與 watchOS 還需要 Xcode）與 `nsgo`（[其他安裝方式](../../docs/public/en/getting-started.md#install-nsgo)）後，建立應用程式並以熱重載執行：
+安裝 [Go](https://go.dev/dl/) 1.27.4 或更新版本（建置 iOS、tvOS 與 watchOS 還需要 Xcode）與 `nsgo`（[其他安裝方式](../../docs/public/en/getting-started.md#install-nsgo)）後，建立應用程式並以熱重載執行：
 
 ```sh
 brew install nsgo-dev/tap/nsgo

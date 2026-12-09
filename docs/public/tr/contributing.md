@@ -7,7 +7,7 @@ order: 110
 
 ## Gereksinimler
 
-Xcode'lu macOS ve Go 1.27.5 veya daha yenisi her hedefi derler. Cihazlar [Kurulum](getting-started.md#gereksinimler) bölümünün listelediklerini gerektirir; `android_x64` bir Android NDK gerektirir.
+Xcode'lu macOS ve Go 1.27.4 veya daha yenisi her hedefi derler. Cihazlar [Kurulum](getting-started.md#gereksinimler) bölümünün listelediklerini gerektirir; `android_x64` bir Android NDK gerektirir.
 
 ```sh
 git clone https://github.com/nsgo-dev/nsgo.git

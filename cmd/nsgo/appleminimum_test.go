@@ -177,7 +177,7 @@ func TestMacOSPackageMinimumMatchesItsBinary(t *testing.T) {
 			if minimum != "" {
 				config += "apple:\n  info:\n    LSMinimumSystemVersion: '" + minimum + "'\n"
 			}
-			writeFiles(t, dir, map[string]string{"go.mod": "module example.com/minimum\n\ngo 1.27.5\n", "main.go": "package main\nfunc main(){}\n", "nsgo.yaml": config})
+			writeFiles(t, dir, map[string]string{"go.mod": "module example.com/minimum\n\ngo 1.27.4\n", "main.go": "package main\nfunc main(){}\n", "nsgo.yaml": config})
 			p, err := load(dir)
 			if err != nil {
 				t.Fatal(err)

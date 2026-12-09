@@ -40,7 +40,7 @@ func TestWebOfflineRelease(t *testing.T) {
 	}
 	appDir := t.TempDir()
 	writeFiles(t, appDir, map[string]string{
-		"go.mod":    "module example.com/offline\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\n\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
+		"go.mod":    "module example.com/offline\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\n\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
 		"go.sum":    string(sum),
 		"nsgo.yaml": "name: Example\nid: com.example.offline\nweb:\n  offline: true\n",
 		"main.go": `package main
@@ -363,7 +363,7 @@ func TestWebOfflinePrecacheManifest(t *testing.T) {
 		t.Helper()
 		dir := t.TempDir()
 		writeFiles(t, dir, map[string]string{
-			"go.mod":                    "module example.com/precache\n\ngo 1.27.5\n",
+			"go.mod":                    "module example.com/precache\n\ngo 1.27.4\n",
 			"main.go":                   "package main\n\nfunc main() {}\n",
 			"nsgo.yaml":                 "name: Precache\nweb:\n  offline:\n" + offlineYAML,
 			"resources/level1/map.json": `{"level":1}`,
@@ -459,7 +459,7 @@ func TestWebOfflinePrecacheAndRuntimeCache(t *testing.T) {
 	}
 	appDir := t.TempDir()
 	writeFiles(t, appDir, map[string]string{
-		"go.mod": "module example.com/offlineprecache\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\n\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
+		"go.mod": "module example.com/offlineprecache\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\n\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
 		"go.sum": string(sum),
 		"nsgo.yaml": `name: Precache Game
 id: com.example.offlineprecache

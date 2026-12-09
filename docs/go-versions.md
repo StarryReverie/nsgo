@@ -6,7 +6,7 @@ NSGo builds with one Go version: the newest patch of the newest minor. Go ships 
 
 | State | Version | What it means |
 |-------|---------|---------------|
-| Supported | 1.27.5 | `go.mod`'s `go` line; every blocking build and test; every release |
+| Supported | 1.27.4 | `go.mod`'s `go` line; every blocking build and test; every release |
 | Certifying | none | the next minor, tested by a canary that blocks nothing |
 | Deprecated | none | a minor the floor left, documented for 30 days |
 | Unsupported | 1.26 and older | an app that declares the floor selects it through `GOTOOLCHAIN` |

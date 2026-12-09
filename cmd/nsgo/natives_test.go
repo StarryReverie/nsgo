@@ -29,7 +29,7 @@ func ghosttyProject(t *testing.T, linked bool) *project {
 		main = "package main\nimport _ \"github.com/nsgo-dev/nsgo/base/terminal\"\nfunc main(){}\n"
 	}
 	writeFiles(t, dir, map[string]string{
-		"go.mod":  "module example.com/ghosttyfixture\ngo 1.27.5\nrequire github.com/nsgo-dev/nsgo v0.0.0\nreplace github.com/nsgo-dev/nsgo => " + filepath.ToSlash(root) + "\n",
+		"go.mod":  "module example.com/ghosttyfixture\ngo 1.27.4\nrequire github.com/nsgo-dev/nsgo v0.0.0\nreplace github.com/nsgo-dev/nsgo => " + filepath.ToSlash(root) + "\n",
 		"main.go": main,
 	})
 	return &project{Dir: dir, Name: "GhosttyFixture", ID: "dev.nsgo.test.ghostty1454", Version: "1.0.0", packageLicenses: true}

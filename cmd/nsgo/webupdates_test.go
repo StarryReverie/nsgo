@@ -33,7 +33,7 @@ func TestPublishedWebUpdateReloadsNewRelease(t *testing.T) {
 	}
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
-		"go.mod":    "module example.com/webupdate\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
+		"go.mod":    "module example.com/webupdate\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
 		"go.sum":    string(sum),
 		"nsgo.yaml": "name: WebUpdate\nid: dev.nsgo.WebUpdate1423\nweb:\n  offline: true\n",
 		"main.go": `package main

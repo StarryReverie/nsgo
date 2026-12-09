@@ -31,7 +31,7 @@ func TestWindowsFileAssociationsNative(t *testing.T) {
 		{Name: "Reassigned", ID: id + ".reassigned", Extensions: []string{ext + "other"}},
 	}
 	writeFiles(t, dir, map[string]string{
-		"go.mod": "module fileassociationstest\n\ngo 1.27.5\n",
+		"go.mod": "module fileassociationstest\n\ngo 1.27.4\n",
 		"main.go": `package main
 import ("fmt"; "os"; "strings")
 func main() {
@@ -249,7 +249,7 @@ func TestWindowsInstallerPathOwnershipNative(t *testing.T) {
 		exec.Command("reg", "delete", `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\`+p.ID, "/f").Run()
 	})
 	writeFiles(t, dir, map[string]string{
-		"go.mod":  "module pathownershiptest\n\ngo 1.27.5\n",
+		"go.mod":  "module pathownershiptest\n\ngo 1.27.4\n",
 		"main.go": "package main\n\nfunc main() {}\n",
 	})
 	if err := goBuild(t.Context(), p, filepath.Join(pkg, p.Name+".exe"), []string{"CGO_ENABLED=0"}); err != nil {

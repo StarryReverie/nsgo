@@ -7,7 +7,7 @@ order: 10
 
 ## Requirements
 
-You need [Go](https://go.dev/dl/) 1.27.5 or later. Every target builds from a Mac with Go alone, except:
+You need [Go](https://go.dev/dl/) 1.27.4 or later. Every target builds from a Mac with Go alone, except:
 
 | To | You also need |
 | --- | --- |

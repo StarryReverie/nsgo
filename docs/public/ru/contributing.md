@@ -7,7 +7,7 @@ order: 110
 
 ## Требования
 
-macOS с Xcode и Go 1.27.5 или новее собирает любую цель. Устройствам нужно то, что перечислено в разделе [Установка](getting-started.md#требования); `android_x64` нужен Android NDK.
+macOS с Xcode и Go 1.27.4 или новее собирает любую цель. Устройствам нужно то, что перечислено в разделе [Установка](getting-started.md#требования); `android_x64` нужен Android NDK.
 
 ```sh
 git clone https://github.com/nsgo-dev/nsgo.git

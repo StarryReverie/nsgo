@@ -7,7 +7,7 @@ order: 10
 
 ## Requisiti
 
-Serve [Go](https://go.dev/dl/) 1.27.5 o successivo. Ogni target si compila da un Mac con il solo Go, tranne:
+Serve [Go](https://go.dev/dl/) 1.27.4 o successivo. Ogni target si compila da un Mac con il solo Go, tranne:
 
 | Per | Serve anche |
 | --- | --- |

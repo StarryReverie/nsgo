@@ -1,6 +1,6 @@
 module github.com/nsgo-dev/nsgo
 
-go 1.27.5
+go 1.27.4
 
 require (
 	cloud.google.com/go/compute/metadata v0.10.0

@@ -84,7 +84,7 @@
 
 ## Bắt đầu
 
-Với [Go](https://go.dev/dl/) 1.27.5 trở lên, cùng Xcode cho iOS, tvOS và watchOS, hãy cài `nsgo` ([cách khác](../../docs/public/en/getting-started.md#install-nsgo)), rồi tạo một ứng dụng và chạy nó với hot reload:
+Với [Go](https://go.dev/dl/) 1.27.4 trở lên, cùng Xcode cho iOS, tvOS và watchOS, hãy cài `nsgo` ([cách khác](../../docs/public/en/getting-started.md#install-nsgo)), rồi tạo một ứng dụng và chạy nó với hot reload:
 
 ```sh
 brew install nsgo-dev/tap/nsgo

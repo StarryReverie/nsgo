@@ -58,7 +58,7 @@ func TestPackagedResourceSafety(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			writeFiles(t, dir, map[string]string{
-				"go.mod":    "module example.com/resourcefixture\n\ngo 1.27.5\n",
+				"go.mod":    "module example.com/resourcefixture\n\ngo 1.27.4\n",
 				"main.go":   "package main\n\nfunc main() {}\n",
 				"nsgo.yaml": "name: Assets\nweb: {offline: true}\n" + tc.allow,
 			})

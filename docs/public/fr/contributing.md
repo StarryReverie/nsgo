@@ -7,7 +7,7 @@ order: 110
 
 ## Prérequis
 
-macOS avec Xcode et Go 1.27.5 ou plus récent compile chaque cible. Les appareils demandent ce que liste l'[installation](getting-started.md#prérequis) ; `android_x64` demande un NDK Android.
+macOS avec Xcode et Go 1.27.4 ou plus récent compile chaque cible. Les appareils demandent ce que liste l'[installation](getting-started.md#prérequis) ; `android_x64` demande un NDK Android.
 
 ```sh
 git clone https://github.com/nsgo-dev/nsgo.git

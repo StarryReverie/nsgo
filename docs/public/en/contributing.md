@@ -7,7 +7,7 @@ order: 110
 
 ## Requirements
 
-macOS with Xcode and Go 1.27.5 or later builds every target. Devices need what [Setup](getting-started.md#requirements) lists; `android_x64` needs an Android NDK.
+macOS with Xcode and Go 1.27.4 or later builds every target. Devices need what [Setup](getting-started.md#requirements) lists; `android_x64` needs an Android NDK.
 
 ```sh
 git clone https://github.com/nsgo-dev/nsgo.git

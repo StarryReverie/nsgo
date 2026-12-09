@@ -466,8 +466,8 @@ func TestPackageFrameworksRefusedByEmbed(t *testing.T) {
 	p.packageLicenses = false
 	// The file -embed adds to the app imports NSGo, which go list then only has to find.
 	writeFiles(t, filepath.Dir(p.Dir), map[string]string{
-		"app/go.mod":   "module example.com/app\ngo 1.27.5\nrequire (\n\texample.com/native v0.0.0\n\tgithub.com/nsgo-dev/nsgo v0.0.0\n)\nreplace example.com/native => ../dep\nreplace github.com/nsgo-dev/nsgo => ../nsgo\n",
-		"nsgo/go.mod":  "module github.com/nsgo-dev/nsgo\ngo 1.27.5\n",
+		"app/go.mod":   "module example.com/app\ngo 1.27.4\nrequire (\n\texample.com/native v0.0.0\n\tgithub.com/nsgo-dev/nsgo v0.0.0\n)\nreplace example.com/native => ../dep\nreplace github.com/nsgo-dev/nsgo => ../nsgo\n",
+		"nsgo/go.mod":  "module github.com/nsgo-dev/nsgo\ngo 1.27.4\n",
 		"nsgo/nsgo.go": "package nsgo\n\nfunc StartEmbedded(func()) {}\n",
 	})
 	ctx := withProcessRunner(t, func(ctx context.Context, cmd processCommand) ([]byte, error) {
@@ -509,9 +509,9 @@ func TestPackageFrameworksConflict(t *testing.T) {
 	}
 	other := frameworkMachO(7, "14.0", "@rpath/Fixture.framework/Fixture")
 	writeFiles(t, root, map[string]string{
-		"app/go.mod":                  "module example.com/app\ngo 1.27.5\nrequire (\n\texample.com/native v0.0.0\n\texample.com/other v0.0.0\n)\nreplace example.com/native => ../dep\nreplace example.com/other => ../other\n",
+		"app/go.mod":                  "module example.com/app\ngo 1.27.4\nrequire (\n\texample.com/native v0.0.0\n\texample.com/other v0.0.0\n)\nreplace example.com/native => ../dep\nreplace example.com/other => ../other\n",
 		"app/main.go":                 "package main\nimport (\n\t_ \"example.com/native\"\n\t_ \"example.com/other\"\n)\nfunc main() {}\n",
-		"other/go.mod":                "module example.com/other\ngo 1.27.5\n",
+		"other/go.mod":                "module example.com/other\ngo 1.27.4\n",
 		"other/other.go":              "package other\n",
 		"other/LICENSE":               string(license),
 		"other/lib/Fixture":           string(other),

@@ -133,9 +133,9 @@ func initCachedLibraryProxy(t *testing.T) string {
 		addNSGoVersion(t, proxy, "v0.4.0", stubNSGoMod, stubNSGo)
 		addNSGoVersion(t, proxy, "v0.4.1-0.20261125111955-8d716d9b939c", stubNSGoMod, stubNSGo)
 		addProxyModule(t, proxy, "example.com/dep", "v1.0.0", "module example.com/dep\n\ngo 1.26\n", map[string]string{"dep.go": "package dep\n", "LICENSE": mit})
-		addProxyModule(t, proxy, "github.com/acme/chart", "v1.2.0", "module github.com/acme/chart\n\ngo 1.27.5\n\nrequire (\n\texample.com/dep v1.0.0\n\tgithub.com/nsgo-dev/nsgo v0.4.0\n)\n",
+		addProxyModule(t, proxy, "github.com/acme/chart", "v1.2.0", "module github.com/acme/chart\n\ngo 1.27.4\n\nrequire (\n\texample.com/dep v1.0.0\n\tgithub.com/nsgo-dev/nsgo v0.4.0\n)\n",
 			map[string]string{"chart.go": "package chart\n\nimport _ \"example.com/dep\"\n", "LICENSE": mit})
-		addProxyModule(t, proxy, "github.com/acme/media", "v0.1.0", "module github.com/acme/media\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.4.1-0.20261125111955-8d716d9b939c\n",
+		addProxyModule(t, proxy, "github.com/acme/media", "v0.1.0", "module github.com/acme/media\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.4.1-0.20261125111955-8d716d9b939c\n",
 			map[string]string{"player/player.go": "package player\n", "LICENSE": mit})
 		addProxyModule(t, proxy, "example.com/newgo", "v1.0.0", "module example.com/newgo\n\ngo 1.99\n", map[string]string{"newgo.go": "package newgo\n", "LICENSE": mit})
 		addProxyModule(t, proxy, "example.com/old", "v1.0.0", "module example.com/old\n\ngo 1.26\n", map[string]string{"old.go": "package old\n", "LICENSE": mit})
@@ -212,7 +212,7 @@ func nsgoApp(t *testing.T) string {
 			return
 		}
 		defer os.RemoveAll(modCache)
-		modContent := "module example.com/app\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.3.4\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n"
+		modContent := "module example.com/app\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.3.4\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n"
 		if err := os.WriteFile(filepath.Join(tmp, "go.mod"), []byte(modContent), 0o644); err != nil {
 			cachedAppErr = err
 			return
@@ -744,9 +744,9 @@ func TestAddInAWorkspace(t *testing.T) {
 	offlineLibraryAdd(t)
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{
-		"go.work":      "go 1.27.5\n\nuse (\n\t./tool\n\t./other\n)\n",
+		"go.work":      "go 1.27.4\n\nuse (\n\t./tool\n\t./other\n)\n",
 		"tool/go.mod":  "module example.com/tool\n\ngo 1.26\n",
-		"other/go.mod": "module example.com/other\n\ngo 1.27.5\n",
+		"other/go.mod": "module example.com/other\n\ngo 1.27.4\n",
 	})
 	// The go command finds the go.work above the module, as it does by default.
 	t.Setenv("GOWORK", "")

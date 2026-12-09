@@ -84,7 +84,7 @@
 
 ## Начало работы
 
-С [Go](https://go.dev/dl/) 1.27.5 или новее, а также Xcode для iOS, tvOS и watchOS, установите `nsgo` ([другие способы](../../docs/public/en/getting-started.md#install-nsgo)), затем создайте приложение и запустите его с горячей перезагрузкой:
+С [Go](https://go.dev/dl/) 1.27.4 или новее, а также Xcode для iOS, tvOS и watchOS, установите `nsgo` ([другие способы](../../docs/public/en/getting-started.md#install-nsgo)), затем создайте приложение и запустите его с горячей перезагрузкой:
 
 ```sh
 brew install nsgo-dev/tap/nsgo

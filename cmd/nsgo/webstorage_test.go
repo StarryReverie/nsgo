@@ -32,7 +32,7 @@ func TestWebStoragePersistence(t *testing.T) {
 	}
 	app, site := t.TempDir(), t.TempDir()
 	writeFiles(t, app, map[string]string{
-		"go.mod":    "module example.com/storage\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\n\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
+		"go.mod":    "module example.com/storage\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\n\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
 		"go.sum":    string(sum),
 		"nsgo.yaml": "name: Storage\nid: com.example.storage\nweb:\n  storage: indexeddb\n",
 		"main.go":   storageTestApp,

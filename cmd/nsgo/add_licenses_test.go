@@ -351,7 +351,7 @@ func TestAddInspectsWorkspaceAndVendor(t *testing.T) {
 	t.Run("workspace", func(t *testing.T) {
 		root := t.TempDir()
 		writeFiles(t, root, map[string]string{
-			"go.work":        "go 1.27.5\n\nuse (\n\t./app\n\t./sibling\n)\n",
+			"go.work":        "go 1.27.4\n\nuse (\n\t./app\n\t./sibling\n)\n",
 			"app/go.mod":     "module example.com/app\n\ngo 1.26\n",
 			"app/nsgo.yaml":  "name: WorkApp\nversion: 1.0.0\nbuild:\n  targets: [linux_x64]\n",
 			"sibling/go.mod": "module example.com/sibling\n\ngo 1.26\n",

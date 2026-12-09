@@ -111,7 +111,7 @@ func TestIOSAppClipXcodeBuild(t *testing.T) {
 func testIOSAppClipXcodeBuild(t *testing.T, clipName string) {
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
-		"go.mod":                  "module example.com/appclipxcode\n\ngo 1.27.5\n",
+		"go.mod":                  "module example.com/appclipxcode\n\ngo 1.27.4\n",
 		"main.go":                 "package main\nfunc main() { println(\"parent\") }\n",
 		"clip/main.go":            "package main\nfunc main() { println(\"clip\") }\n",
 		"resources/parent.txt":    "parent resource",

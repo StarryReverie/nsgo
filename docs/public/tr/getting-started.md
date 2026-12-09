@@ -7,7 +7,7 @@ order: 10
 
 ## Gereksinimler
 
-[Go](https://go.dev/dl/) 1.27.5 veya daha yenisi gerekir. Her hedef, yalnızca Go ile bir Mac'ten derlenir; şunlar hariç:
+[Go](https://go.dev/dl/) 1.27.4 veya daha yenisi gerekir. Her hedef, yalnızca Go ile bir Mac'ten derlenir; şunlar hariç:
 
 | Bunun için | Ayrıca gereken |
 | --- | --- |

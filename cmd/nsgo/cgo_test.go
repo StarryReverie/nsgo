@@ -28,7 +28,7 @@ func cgoAppFixture(t *testing.T, source string) *project {
 	t.Setenv("GOTOOLCHAIN", "local")
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
-		"go.mod":    "module " + fixtureApp + "\n\ngo 1.27.5\n",
+		"go.mod":    "module " + fixtureApp + "\n\ngo 1.27.4\n",
 		"main.go":   source,
 		"nsgo.yaml": "name: CgoApp\nversion: 1.0.0\n",
 	})
@@ -121,10 +121,10 @@ func TestCgoBuildSQLiteTargetMatrix(t *testing.T) {
 	// The app's import exists only in the overlay, and its two modules are
 	// resolvable only through the same -modfile as the actual build.
 	writeFiles(t, p.Dir, map[string]string{
-		"planned.mod":         "module " + fixtureApp + "\n\ngo 1.27.5\n\nrequire (\n" + fixtureDialector + " v1.0.0\n" + mattnSQLite + " v1.0.0 // indirect\n)\nreplace " + fixtureDialector + " => ./dialector\nreplace " + mattnSQLite + " => ./sqlite\n",
-		"dialector/go.mod":    "module " + fixtureDialector + "\n\ngo 1.27.5\n\nrequire " + mattnSQLite + " v1.0.0\n",
+		"planned.mod":         "module " + fixtureApp + "\n\ngo 1.27.4\n\nrequire (\n" + fixtureDialector + " v1.0.0\n" + mattnSQLite + " v1.0.0 // indirect\n)\nreplace " + fixtureDialector + " => ./dialector\nreplace " + mattnSQLite + " => ./sqlite\n",
+		"dialector/go.mod":    "module " + fixtureDialector + "\n\ngo 1.27.4\n\nrequire " + mattnSQLite + " v1.0.0\n",
 		"dialector/driver.go": "package sqlite\n\nimport _ \"" + mattnSQLite + "\"\n",
-		"sqlite/go.mod":       "module " + mattnSQLite + "\n\ngo 1.27.5\n",
+		"sqlite/go.mod":       "module " + mattnSQLite + "\n\ngo 1.27.4\n",
 		"sqlite/cgo.go":       fixtureSQLiteNative,
 		"sqlite/stub.go":      fixtureSQLiteStub,
 	})
@@ -180,12 +180,12 @@ func assertSQLiteRefusal(t *testing.T, target string, err error) {
 func TestCgoBuildAndCheckKeepPureGoFallback(t *testing.T) {
 	p := cgoAppFixture(t, "package main\nimport \""+fixtureOptionalCgo+"\"\nfunc main() { var _ [optional.Value-2]byte }\n")
 	writeFiles(t, p.Dir, map[string]string{
-		"go.mod":         "module " + fixtureApp + "\n\ngo 1.27.5\n\nrequire (\n" + fixtureOptionalCgo + " v1.0.0\n" + mattnSQLite + " v1.0.0 // indirect\n)\nreplace " + fixtureOptionalCgo + " => ./dep\nreplace " + mattnSQLite + " => ./sqlite\n",
-		"dep/go.mod":     "module " + fixtureOptionalCgo + "\n\ngo 1.27.5\n\nrequire " + mattnSQLite + " v1.0.0\n",
+		"go.mod":         "module " + fixtureApp + "\n\ngo 1.27.4\n\nrequire (\n" + fixtureOptionalCgo + " v1.0.0\n" + mattnSQLite + " v1.0.0 // indirect\n)\nreplace " + fixtureOptionalCgo + " => ./dep\nreplace " + mattnSQLite + " => ./sqlite\n",
+		"dep/go.mod":     "module " + fixtureOptionalCgo + "\n\ngo 1.27.4\n\nrequire " + mattnSQLite + " v1.0.0\n",
 		"dep/cgo.go":     fixtureOptionalNative,
 		"dep/sqlite.go":  "//go:build cgo\n\npackage optional\n\nimport _ \"" + mattnSQLite + "\"\n",
 		"dep/purego.go":  fixtureOptionalFallback,
-		"sqlite/go.mod":  "module " + mattnSQLite + "\n\ngo 1.27.5\n",
+		"sqlite/go.mod":  "module " + mattnSQLite + "\n\ngo 1.27.4\n",
 		"sqlite/cgo.go":  fixtureSQLiteNative,
 		"sqlite/stub.go": fixtureSQLiteStub,
 	})
@@ -216,8 +216,8 @@ func TestCgoBuildAndCheckKeepPureGoFallback(t *testing.T) {
 func TestCgoCheckRejectsSQLiteInNoCgoBranch(t *testing.T) {
 	p := cgoAppFixture(t, "package main\nfunc main() {}\n")
 	writeFiles(t, p.Dir, map[string]string{
-		"go.mod":         "module " + fixtureApp + "\n\ngo 1.27.5\n\nrequire " + mattnSQLite + " v1.0.0\nreplace " + mattnSQLite + " => ./sqlite\n",
-		"sqlite/go.mod":  "module " + mattnSQLite + "\n\ngo 1.27.5\n",
+		"go.mod":         "module " + fixtureApp + "\n\ngo 1.27.4\n\nrequire " + mattnSQLite + " v1.0.0\nreplace " + mattnSQLite + " => ./sqlite\n",
+		"sqlite/go.mod":  "module " + mattnSQLite + "\n\ngo 1.27.4\n",
 		"sqlite/cgo.go":  fixtureSQLiteNative,
 		"sqlite/stub.go": fixtureSQLiteStub,
 		"nsgo.yaml":      "name: CgoApp\nversion: 1.0.0\nbuild:\n  release_tags: [storedb]\n",
@@ -236,13 +236,13 @@ func TestCgoCheckRejectsSQLiteInNoCgoBranch(t *testing.T) {
 func TestCgoAddPlanWarnsOrRefuses(t *testing.T) {
 	proxy := t.TempDir()
 	mit := licenseFixtureText(t, "MIT")
-	addProxyModule(t, proxy, mattnSQLite, "v1.0.0", "module "+mattnSQLite+"\n\ngo 1.27.5\n", map[string]string{
+	addProxyModule(t, proxy, mattnSQLite, "v1.0.0", "module "+mattnSQLite+"\n\ngo 1.27.4\n", map[string]string{
 		"native.go": fixtureSQLiteNative, "stub.go": fixtureSQLiteStub, "LICENSE": mit,
 	})
-	addProxyModule(t, proxy, fixtureDialector, "v1.0.0", "module "+fixtureDialector+"\n\ngo 1.27.5\n\nrequire "+mattnSQLite+" v1.0.0\n", map[string]string{
+	addProxyModule(t, proxy, fixtureDialector, "v1.0.0", "module "+fixtureDialector+"\n\ngo 1.27.4\n\nrequire "+mattnSQLite+" v1.0.0\n", map[string]string{
 		"driver.go": "package sqlite\n\nimport _ \"" + mattnSQLite + "\"\n", "LICENSE": mit,
 	})
-	addProxyModule(t, proxy, fixtureOptionalCgo, "v1.0.0", "module "+fixtureOptionalCgo+"\n\ngo 1.27.5\n", map[string]string{
+	addProxyModule(t, proxy, fixtureOptionalCgo, "v1.0.0", "module "+fixtureOptionalCgo+"\n\ngo 1.27.4\n", map[string]string{
 		"native.go": fixtureOptionalNative, "fallback.go": fixtureOptionalFallback, "LICENSE": mit,
 	})
 	p := cgoAppFixture(t, "package main\nfunc main() {}\n")

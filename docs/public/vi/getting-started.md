@@ -7,7 +7,7 @@ order: 10
 
 ## Yêu cầu
 
-Bạn cần [Go](https://go.dev/dl/) 1.27.5 trở lên. Mọi target đều build từ máy Mac chỉ với Go, ngoại trừ:
+Bạn cần [Go](https://go.dev/dl/) 1.27.4 trở lên. Mọi target đều build từ máy Mac chỉ với Go, ngoại trừ:
 
 | Để | Cần thêm |
 | --- | --- |

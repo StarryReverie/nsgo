@@ -197,7 +197,7 @@ func TestIOSShareSourcesRemainAvailableWithVendoredTools(t *testing.T) {
 	}
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
-		"go.mod":  "module example.com/sharefixture\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\nreplace github.com/nsgo-dev/nsgo => " + filepath.ToSlash(root) + "\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n",
+		"go.mod":  "module example.com/sharefixture\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\nreplace github.com/nsgo-dev/nsgo => " + filepath.ToSlash(root) + "\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n",
 		"main.go": "package main\nfunc main() {}\n",
 	})
 	if err := goTool(t.Context(), dir, nil, "mod", "tidy"); err != nil {

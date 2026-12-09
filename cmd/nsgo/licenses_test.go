@@ -22,10 +22,10 @@ func TestLicenseNoticesFollowBuildTags(t *testing.T) {
 	app := filepath.Join(dir, "app")
 	dep := filepath.Join(dir, "dep")
 	files := map[string]string{
-		filepath.Join(app, "go.mod"):        "module go.example/app\ngo 1.27.5\nrequire go.example/dep v0.0.0\nreplace go.example/dep => ../dep\n",
+		filepath.Join(app, "go.mod"):        "module go.example/app\ngo 1.27.4\nrequire go.example/dep v0.0.0\nreplace go.example/dep => ../dep\n",
 		filepath.Join(app, "main.go"):       "package main\nfunc main() {}\n",
 		filepath.Join(app, "extra.go"):      "//go:build extras\n\npackage main\nimport _ \"go.example/dep/sub\"\n",
-		filepath.Join(dep, "go.mod"):        "module go.example/dep\ngo 1.27.5\n",
+		filepath.Join(dep, "go.mod"):        "module go.example/dep\ngo 1.27.4\n",
 		filepath.Join(dep, "sub", "dep.go"): "package sub\n",
 		filepath.Join(dep, "LICENSE"):       "A test license specific to this dependency.\n",
 	}
@@ -112,15 +112,15 @@ func TestLicenseNoticesWorkspaceModules(t *testing.T) {
 	lib := filepath.Join(dir, "lib")
 	dep := filepath.Join(dir, "dep")
 	files := map[string]string{
-		filepath.Join(dir, "go.work"):           "go 1.27.5\n\nuse (\n\t./app\n\t./lib\n)\n\nreplace go.example/dep => ./dep\n",
-		filepath.Join(app, "go.mod"):            "module go.example/app\n\ngo 1.27.5\n\nrequire go.example/dep v0.0.0\n",
+		filepath.Join(dir, "go.work"):           "go 1.27.4\n\nuse (\n\t./app\n\t./lib\n)\n\nreplace go.example/dep => ./dep\n",
+		filepath.Join(app, "go.mod"):            "module go.example/app\n\ngo 1.27.4\n\nrequire go.example/dep v0.0.0\n",
 		filepath.Join(app, "main.go"):           "package main\n\nimport _ \"go.example/lib/sub\"\n\nfunc main() {}\n",
 		filepath.Join(app, "dep.go"):            "//go:build withdep\n\npackage main\n\nimport _ \"go.example/dep/sub\"\n",
-		filepath.Join(lib, "go.mod"):            "module go.example/lib\n\ngo 1.27.5\n",
+		filepath.Join(lib, "go.mod"):            "module go.example/lib\n\ngo 1.27.4\n",
 		filepath.Join(lib, "sub", "sub.go"):     "package sub\n",
 		filepath.Join(lib, "unused", "u.go"):    "package unused\n",
 		filepath.Join(lib, "unused", "LICENSE"): "Unused package license text.\n",
-		filepath.Join(dep, "go.mod"):            "module go.example/dep\n\ngo 1.27.5\n",
+		filepath.Join(dep, "go.mod"):            "module go.example/dep\n\ngo 1.27.4\n",
 		filepath.Join(dep, "sub", "dep.go"):     "package sub\n",
 	}
 	for name, data := range files {
@@ -295,7 +295,7 @@ func ThirdPartyNotices() string { return notices }
 	build := func(app, notice string) []byte {
 		t.Helper()
 		writeFiles(t, app, map[string]string{
-			"go.mod":       "module " + nsgoModule + "\n\ngo 1.27.5\n",
+			"go.mod":       "module " + nsgoModule + "\n\ngo 1.27.4\n",
 			"main.go":      "package main\nimport \"" + corePath + "\"\nfunc main() { println(core.ThirdPartyNotices()) }\n",
 			"core/core.go": coreFixture,
 			"NOTICE":       notice,

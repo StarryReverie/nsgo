@@ -7,7 +7,7 @@ order: 110
 
 ## Voraussetzungen
 
-macOS mit Xcode und Go 1.27.5 oder neuer baut jedes Ziel. Geräte brauchen, was die [Einrichtung](getting-started.md#voraussetzungen) listet; `android_x64` braucht ein Android-NDK.
+macOS mit Xcode und Go 1.27.4 oder neuer baut jedes Ziel. Geräte brauchen, was die [Einrichtung](getting-started.md#voraussetzungen) listet; `android_x64` braucht ein Android-NDK.
 
 ```sh
 git clone https://github.com/nsgo-dev/nsgo.git

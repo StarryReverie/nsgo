@@ -46,7 +46,7 @@ body:
     attributes:
       label: Development machine / 开发环境
       description: Operating system with version, Go and Xcode versions. / 操作系统及版本、Go 与 Xcode 版本。
-      placeholder: macOS 27.1 (Apple M5), Go 1.27.5, Xcode 27.1
+      placeholder: macOS 27.1 (Apple M5), Go 1.27.4, Xcode 27.1
     validations:
       required: true
   - type: input

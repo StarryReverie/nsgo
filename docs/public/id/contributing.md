@@ -7,7 +7,7 @@ order: 110
 
 ## Persyaratan
 
-macOS dengan Xcode dan Go 1.27.5 atau lebih baru mem-build setiap target. Perangkat butuh apa yang tercantum di [Persiapan](getting-started.md#persyaratan); `android_x64` butuh Android NDK.
+macOS dengan Xcode dan Go 1.27.4 atau lebih baru mem-build setiap target. Perangkat butuh apa yang tercantum di [Persiapan](getting-started.md#persyaratan); `android_x64` butuh Android NDK.
 
 ```sh
 git clone https://github.com/nsgo-dev/nsgo.git

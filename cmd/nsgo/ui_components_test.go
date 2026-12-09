@@ -331,7 +331,7 @@ func buildScratchGoMod(t *testing.T, scratchMod, releaseVersion string, repoGoMo
 	if mf.Go != nil && mf.Go.Version != "" {
 		fmt.Fprintf(&b, "go %s\n\n", mf.Go.Version)
 	} else {
-		b.WriteString("go 1.27.5\n\n")
+		b.WriteString("go 1.27.4\n\n")
 	}
 	b.WriteString("require (\n")
 	fmt.Fprintf(&b, "\t%s %s\n", nsgoModule, releaseVersion)

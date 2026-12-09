@@ -84,7 +84,7 @@
 
 ## はじめに
 
-[Go](https://go.dev/dl/) 1.27.5 以降（iOS、tvOS、watchOS 向けには Xcode も）を用意して `nsgo` をインストールし（[ほかの方法](../../docs/public/en/getting-started.md#install-nsgo)）、アプリを作成してホットリロードで実行します：
+[Go](https://go.dev/dl/) 1.27.4 以降（iOS、tvOS、watchOS 向けには Xcode も）を用意して `nsgo` をインストールし（[ほかの方法](../../docs/public/en/getting-started.md#install-nsgo)）、アプリを作成してホットリロードで実行します：
 
 ```sh
 brew install nsgo-dev/tap/nsgo

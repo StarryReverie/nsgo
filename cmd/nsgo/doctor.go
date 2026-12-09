@@ -20,7 +20,7 @@ import (
 )
 
 // minGo is the oldest Go that builds NSGo apps, go.mod's go line.
-const minGo = "go1.27.5"
+const minGo = "go1.27.4"
 
 // switchGo is the oldest Go that downloads a newer toolchain a module needs.
 const switchGo = "go1.21"
@@ -137,7 +137,7 @@ func harmonySigningStatus(ctx context.Context, dir string) verdict {
 	return yes().with("HarmonyOS HAP signing is configured and the profile matches " + p.ID)
 }
 
-// goBuilds is whether the Go found builds NSGo apps: minGo or later, or an older one that switches to minGo when a module asks for it. A GOTOOLCHAIN naming one toolchain, as go1.27.5, is the Go found, as go env runs it.
+// goBuilds is whether the Go found builds NSGo apps: minGo or later, or an older one that switches to minGo when a module asks for it. A GOTOOLCHAIN naming one toolchain, as go1.27.4, is the Go found, as go env runs it.
 func (m *machine) goBuilds() bool {
 	return m.goVersion != "" && (version.Compare(m.goVersion, minGo) >= 0 || m.goDownloads() || m.goFromPath())
 }

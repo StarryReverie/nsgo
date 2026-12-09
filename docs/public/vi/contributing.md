@@ -7,7 +7,7 @@ order: 110
 
 ## Yêu cầu
 
-macOS có Xcode và Go 1.27.5 trở lên build được mọi target. Thiết bị cần những gì [Cài đặt](getting-started.md#yêu-cầu) liệt kê; `android_x64` cần Android NDK.
+macOS có Xcode và Go 1.27.4 trở lên build được mọi target. Thiết bị cần những gì [Cài đặt](getting-started.md#yêu-cầu) liệt kê; `android_x64` cần Android NDK.
 
 ```sh
 git clone https://github.com/nsgo-dev/nsgo.git

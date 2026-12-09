@@ -84,7 +84,7 @@ Apps also embed in iOS, Android, Go desktop and web apps of their own. [ARCHITEC
 
 ## Getting started
 
-With [Go](https://go.dev/dl/) 1.27.5 or later, and Xcode for iOS, tvOS and watchOS, install `nsgo` ([other ways](docs/public/en/getting-started.md#install-nsgo)), then create an app and run it with hot reload:
+With [Go](https://go.dev/dl/) 1.27.4 or later, and Xcode for iOS, tvOS and watchOS, install `nsgo` ([other ways](docs/public/en/getting-started.md#install-nsgo)), then create an app and run it with hot reload:
 
 ```sh
 brew install nsgo-dev/tap/nsgo

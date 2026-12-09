@@ -98,7 +98,7 @@ func TestPackageIconsAreIndependent(t *testing.T) {
 	img, err = png.Decode(bytes.NewReader(ico[offset:]))
 	check("windows", img, err)
 	// Build the real standalone Android APK and inspect its bitmap resource.
-	writeFiles(t, dir, map[string]string{"go.mod": "module example.com/packageicons\n\ngo 1.27.5\n", "main.go": "package main\nfunc main(){}\n"})
+	writeFiles(t, dir, map[string]string{"go.mod": "module example.com/packageicons\n\ngo 1.27.4\n", "main.go": "package main\nfunc main(){}\n"})
 	apkPath, err := buildAndroidAPK(t.Context(), p, t.TempDir(), "arm64")
 	if err != nil {
 		t.Fatal(err)

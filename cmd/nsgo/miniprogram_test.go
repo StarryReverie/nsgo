@@ -763,7 +763,7 @@ func TestMiniProgramGameCanvasWarning(t *testing.T) {
 			}
 			writeFiles(t, dir, map[string]string{
 				"nsgo.yaml": config,
-				"go.mod":    "module example.com/canvasprobe\n\ngo 1.27.5\n",
+				"go.mod":    "module example.com/canvasprobe\n\ngo 1.27.4\n",
 				"main.go":   "package main\nfunc main() {}\n",
 			})
 			p, err := load(dir)

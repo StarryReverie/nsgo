@@ -18,7 +18,7 @@ func TestWebHeadBuildReleaseAndDev(t *testing.T) {
 	t.Setenv("GOFLAGS", "")
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
-		"go.mod":  "module example.com/webhead\n\ngo 1.27.5\n",
+		"go.mod":  "module example.com/webhead\n\ngo 1.27.4\n",
 		"main.go": "package main\n\nfunc main() {}\n",
 		"nsgo.yaml": `name: Portal Game
 web:
@@ -116,7 +116,7 @@ func TestWebHeadPokiSDKAvailableInCreateHost(t *testing.T) {
 	}
 	appDir := t.TempDir()
 	writeFiles(t, appDir, map[string]string{
-		"go.mod": "module example.com/pokihead\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\n\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
+		"go.mod": "module example.com/pokihead\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\n\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
 		"go.sum": string(sum),
 		"nsgo.yaml": fmt.Sprintf(`name: Poki Head
 id: com.example.pokihead

@@ -166,7 +166,7 @@ func TestInitServerTemplateIntoAnEnclosingModule(t *testing.T) {
 func TestInitModuleTemplateNamesTheImportsItLacks(t *testing.T) {
 	offlineInit(t, "v0.99.0", "off")
 	parent := t.TempDir()
-	writeFiles(t, parent, map[string]string{"go.mod": "module example.com/apps\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.99.0\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n"})
+	writeFiles(t, parent, map[string]string{"go.mod": "module example.com/apps\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.99.0\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n"})
 	tmpl := t.TempDir()
 	writeFiles(t, tmpl, map[string]string{
 		"nsgo.yaml":    "name: {{.Name}}\nid: {{.ID}}\nversion: 0.1.0\n",
@@ -192,7 +192,7 @@ func TestInitModuleTemplateNamesTheImportsItLacks(t *testing.T) {
 func TestMissingImports(t *testing.T) {
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
-		"go.mod":              "module example.com/apps\n\ngo 1.27.5\n\nrequire example.com/other v1.2.3\n",
+		"go.mod":              "module example.com/apps\n\ngo 1.27.4\n\nrequire example.com/other v1.2.3\n",
 		"app/main.go":         "package main\n\nimport (\n\t\"fmt\"\n\t\"example.com/apps/lib\"\n\t\"example.com/other/sub\"\n\t\"github.com/nsgo-dev/nsgo/core\"\n\t\"github.com/a/b\"\n)\n",
 		"app/main_test.go":    "package main\n\nimport \"github.com/a/b/c\"\n",
 		"app/x/x.go":          "package x\n\nimport \"github.com/a/b\"\n",
@@ -224,7 +224,7 @@ func TestInitModuleTemplateVendorsWhatItAdds(t *testing.T) {
 	t.Setenv("GOWORK", "off")
 	parent := t.TempDir()
 	writeFiles(t, parent, map[string]string{
-		"go.mod":   "module example.com/apps\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.99.0\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n",
+		"go.mod":   "module example.com/apps\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.99.0\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n",
 		"tools.go": "package apps\n\nimport _ \"github.com/nsgo-dev/nsgo/core\"\n",
 	})
 	run := func(args ...string) {
@@ -318,7 +318,7 @@ func TestBuiltByGo(t *testing.T) {
 func TestInitNextNamesTheCommand(t *testing.T) {
 	// A module that already requires NSGo and runs it as a tool, which init leaves as it is.
 	parent := t.TempDir()
-	writeFiles(t, parent, map[string]string{"go.mod": "module example.com/apps\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.99.0\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n"})
+	writeFiles(t, parent, map[string]string{"go.mod": "module example.com/apps\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.99.0\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n"})
 	installed := filepath.Join("/home/ada/.local/bin", "nsgo")
 	tool := filepath.Join("/home/ada/.cache/go-build", "ab", strings.Repeat("ab", 32)+"-d", "nsgo")
 	for i, c := range []struct {
@@ -352,7 +352,7 @@ var stubNSGo = map[string][]byte{
 	"cmd/nsgo/main.go":     []byte("package main\n\nfunc main() {}\n"),
 }
 
-const stubNSGoMod = "module github.com/nsgo-dev/nsgo\n\ngo 1.27.5\n"
+const stubNSGoMod = "module github.com/nsgo-dev/nsgo\n\ngo 1.27.4\n"
 
 // offlineInit has init require NSGo at version from the module proxy at proxy, offline, with a module cache of its own.
 func offlineInit(t *testing.T, version, proxy string) {
@@ -406,12 +406,12 @@ func TestInitWritesACompleteModule(t *testing.T) {
 // Inside a module, init adds only the require and tool lines it lacks, keeps a required version, and changes nothing else, tidying nothing (#2420).
 func TestInitAddsNSGoToTheEnclosingModule(t *testing.T) {
 	offlineInit(t, "v0.99.0", "off")
-	const head = "module example.com/apps\n\ngo 1.27.5\n\nrequire example.com/other v1.2.3 // a comment\n"
+	const head = "module example.com/apps\n\ngo 1.27.4\n\nrequire example.com/other v1.2.3 // a comment\n"
 	for _, c := range []struct{ name, before, after string }{
-		{"bare", head, "module example.com/apps\n\ngo 1.27.5\n\nrequire (\n\texample.com/other v1.2.3 // a comment\n\tgithub.com/nsgo-dev/nsgo v0.99.0\n)\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n"},
+		{"bare", head, "module example.com/apps\n\ngo 1.27.4\n\nrequire (\n\texample.com/other v1.2.3 // a comment\n\tgithub.com/nsgo-dev/nsgo v0.99.0\n)\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n"},
 		{"required", head + "\nrequire github.com/nsgo-dev/nsgo v0.98.0\n", head + "\nrequire github.com/nsgo-dev/nsgo v0.98.0\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n"},
 		{"complete", head + "\nrequire github.com/nsgo-dev/nsgo v0.98.0\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n", head + "\nrequire github.com/nsgo-dev/nsgo v0.98.0\n\ntool github.com/nsgo-dev/nsgo/cmd/nsgo\n"},
-		{"nsgo", "module github.com/nsgo-dev/nsgo\n\ngo 1.27.5\n", "module github.com/nsgo-dev/nsgo\n\ngo 1.27.5\n"},
+		{"nsgo", "module github.com/nsgo-dev/nsgo\n\ngo 1.27.4\n", "module github.com/nsgo-dev/nsgo\n\ngo 1.27.4\n"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			parent := t.TempDir()
@@ -442,7 +442,7 @@ func TestInitDevelopmentBuildPrintsGoGet(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, err := os.ReadFile(filepath.Join(dir, "go.mod")); err != nil || string(got) != "module hello\n\ngo 1.27.5\n" {
+		if got, err := os.ReadFile(filepath.Join(dir, "go.mod")); err != nil || string(got) != "module hello\n\ngo 1.27.4\n" {
 			t.Errorf("version %q: go.mod = %q, %v", version, got, err)
 		}
 		if want := "go get github.com/nsgo-dev/nsgo && go get -tool github.com/nsgo-dev/nsgo/cmd/nsgo && nsgo dev"; !strings.Contains(out, want) {
@@ -524,7 +524,7 @@ func TestInitModuleTemplateCompletesItsModule(t *testing.T) {
 	addTemplateVersion(t, proxy, module, "v1.0.0", map[string][]byte{
 		"nsgo.yaml":   []byte("name: {{.Name}}\nid: {{.ID}}\nversion: 0.1.0\n"),
 		"main.go":     []byte("package main\n\nimport _ \"github.com/nsgo-dev/nsgo/core\"\n\nfunc main() {}\n"),
-		"go.mod.tmpl": []byte("module {{.Module}}\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.98.0\n"),
+		"go.mod.tmpl": []byte("module {{.Module}}\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.98.0\n"),
 	})
 	addNSGoVersion(t, proxy, "v0.98.0", stubNSGoMod, stubNSGo)
 	offlineInit(t, "v0.99.0", "file://"+filepath.ToSlash(proxy))
@@ -553,7 +553,7 @@ func TestInitNSGoTemplateAtAVersionRequiresIt(t *testing.T) {
 	files["cmd/nsgo-fake/main.go"] = []byte("package main\n\nfunc main() {}\n")
 	files["template/server-todolist/nsgo.yaml.tmpl"] = []byte("name: {{.Name}}\nid: {{.ID}}\nversion: 0.1.0\ndev:\n  services: [{name: db, run: x}]\nplugins:\n  " + plugin + ":\n")
 	files["template/server-todolist/main.go.tmpl"] = []byte("package main\n\nimport _ \"github.com/nsgo-dev/nsgo/core\"\n\nfunc main() {}\n")
-	files["template/server-todolist/go.mod.tmpl"] = []byte("module {{.Module}}\n\ngo 1.27.5\n")
+	files["template/server-todolist/go.mod.tmpl"] = []byte("module {{.Module}}\n\ngo 1.27.4\n")
 	proxy := t.TempDir()
 	addNSGoVersion(t, proxy, "v0.98.0", stubNSGoMod, files)
 	offlineInit(t, "v0.99.0", "file://"+filepath.ToSlash(proxy))
@@ -584,7 +584,7 @@ func TestInitModuleTemplateAddsItsPlugins(t *testing.T) {
 	addTemplateVersion(t, proxy, module, "v1.0.0", map[string][]byte{
 		"nsgo.yaml":   []byte("name: {{.Name}}\nid: {{.ID}}\nversion: 0.1.0\nplugins:\n  " + plugin + "/cmd/nsgo-fake:\n"),
 		"main.go":     []byte("package main\n\nimport _ \"github.com/nsgo-dev/nsgo/core\"\n\nfunc main() {}\n"),
-		"go.mod.tmpl": []byte("module {{.Module}}\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.98.0\n"),
+		"go.mod.tmpl": []byte("module {{.Module}}\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.98.0\n"),
 	})
 	addTemplateVersion(t, proxy, plugin, "v1.0.0", map[string][]byte{
 		"../cmd/nsgo-fake/main.go": []byte("package main\n\nfunc main() {}\n"),

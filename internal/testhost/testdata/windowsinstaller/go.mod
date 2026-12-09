@@ -1,6 +1,6 @@
 module dev.nsgo.windowsinstallerfixture
 
-go 1.27.5
+go 1.27.4
 
 require github.com/nsgo-dev/nsgo v0.0.0
 

@@ -7,7 +7,7 @@ order: 10
 
 ## Voraussetzungen
 
-Du brauchst [Go](https://go.dev/dl/) 1.27.5 oder neuer. Jedes Ziel baut auf einem Mac allein mit Go, außer:
+Du brauchst [Go](https://go.dev/dl/) 1.27.4 oder neuer. Jedes Ziel baut auf einem Mac allein mit Go, außer:
 
 | Um | Brauchst du zusätzlich |
 | --- | --- |

@@ -84,7 +84,7 @@ Os apps também podem ser incorporados em apps iOS, Android, desktop em Go e web
 
 ## Primeiros passos
 
-Com o [Go](https://go.dev/dl/) 1.27.5 ou superior, e o Xcode para iOS, tvOS e watchOS, instale o `nsgo` ([outras formas](../../docs/public/en/getting-started.md#install-nsgo)), depois crie um app e rode-o com hot reload:
+Com o [Go](https://go.dev/dl/) 1.27.4 ou superior, e o Xcode para iOS, tvOS e watchOS, instale o `nsgo` ([outras formas](../../docs/public/en/getting-started.md#install-nsgo)), depois crie um app e rode-o com hot reload:
 
 ```sh
 brew install nsgo-dev/tap/nsgo

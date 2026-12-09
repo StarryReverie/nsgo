@@ -7,7 +7,7 @@ order: 10
 
 ## Requisitos
 
-Necesitas [Go](https://go.dev/dl/) 1.27.5 o posterior. Todos los objetivos se compilan desde un Mac solo con Go, excepto:
+Necesitas [Go](https://go.dev/dl/) 1.27.4 o posterior. Todos los objetivos se compilan desde un Mac solo con Go, excepto:
 
 | Para | También necesitas |
 | --- | --- |

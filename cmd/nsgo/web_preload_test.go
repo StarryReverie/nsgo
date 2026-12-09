@@ -844,7 +844,7 @@ func TestWebStaticHostBuildAndLoadTimings(t *testing.T) {
 	}
 	appDir := t.TempDir()
 	writeFiles(t, appDir, map[string]string{
-		"go.mod":    "module example.com/timings\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\n\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
+		"go.mod":    "module example.com/timings\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\n\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
 		"go.sum":    string(sum),
 		"nsgo.yaml": "name: Timings\nid: com.example.timings\n",
 		"main.go": `package main

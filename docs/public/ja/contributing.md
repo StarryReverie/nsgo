@@ -7,7 +7,7 @@ order: 110
 
 ## 必要なもの
 
-Xcode と Go 1.27.5 以降のある macOS ですべてのターゲットをビルドできます。デバイスで動かすには[セットアップ](getting-started.md#必要なもの)にあるものが、`android_x64` には Android NDK が必要です。
+Xcode と Go 1.27.4 以降のある macOS ですべてのターゲットをビルドできます。デバイスで動かすには[セットアップ](getting-started.md#必要なもの)にあるものが、`android_x64` には Android NDK が必要です。
 
 ```sh
 git clone https://github.com/nsgo-dev/nsgo.git

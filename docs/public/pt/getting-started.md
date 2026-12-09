@@ -7,7 +7,7 @@ order: 10
 
 ## Requisitos
 
-Você precisa do [Go](https://go.dev/dl/) 1.27.5 ou superior. Todo alvo compila em um Mac só com Go, exceto:
+Você precisa do [Go](https://go.dev/dl/) 1.27.4 ou superior. Todo alvo compila em um Mac só com Go, exceto:
 
 | Para | Também é preciso |
 | --- | --- |

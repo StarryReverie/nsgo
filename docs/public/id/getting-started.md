@@ -7,7 +7,7 @@ order: 10
 
 ## Persyaratan
 
-Anda perlu [Go](https://go.dev/dl/) 1.27.5 atau lebih baru. Setiap target di-build dari Mac dengan Go saja, kecuali:
+Anda perlu [Go](https://go.dev/dl/) 1.27.4 atau lebih baru. Setiap target di-build dari Mac dengan Go saja, kecuali:
 
 | Untuk | Anda juga perlu |
 | --- | --- |

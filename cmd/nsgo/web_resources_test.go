@@ -33,7 +33,7 @@ func TestPublishedWebAppWithManyResourcesStarts(t *testing.T) {
 	}
 	const count = 400
 	files := map[string]string{
-		"go.mod":    "module example.com/webresources\n\ngo 1.27.5\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
+		"go.mod":    "module example.com/webresources\n\ngo 1.27.4\n\nrequire github.com/nsgo-dev/nsgo v0.0.0\nreplace github.com/nsgo-dev/nsgo => " + root + "\n",
 		"go.sum":    string(sum),
 		"nsgo.yaml": "name: WebResources\nid: dev.nsgo.WebResources2894\n",
 		"main.go": `package main

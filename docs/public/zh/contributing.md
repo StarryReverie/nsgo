@@ -7,7 +7,7 @@ order: 110
 
 ## 环境要求
 
-装有 Xcode 和 Go 1.27.5 或更新版本的 macOS 能构建每个目标。在设备上运行需要[环境准备](getting-started.md#环境要求)中列出的内容；`android_x64` 需要 Android NDK。
+装有 Xcode 和 Go 1.27.4 或更新版本的 macOS 能构建每个目标。在设备上运行需要[环境准备](getting-started.md#环境要求)中列出的内容；`android_x64` 需要 Android NDK。
 
 ```sh
 git clone https://github.com/nsgo-dev/nsgo.git

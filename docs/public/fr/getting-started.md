@@ -7,7 +7,7 @@ order: 10
 
 ## Prérequis
 
-Il vous faut [Go](https://go.dev/dl/) 1.27.5 ou plus récent. Chaque cible se compile depuis un Mac avec Go seul, sauf :
+Il vous faut [Go](https://go.dev/dl/) 1.27.4 ou plus récent. Chaque cible se compile depuis un Mac avec Go seul, sauf :
 
 | Pour | Il faut aussi |
 | --- | --- |

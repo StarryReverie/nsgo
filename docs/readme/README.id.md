@@ -84,7 +84,7 @@ Aplikasi juga dapat disematkan ke dalam aplikasi iOS, Android, desktop Go, dan w
 
 ## Mulai
 
-Dengan [Go](https://go.dev/dl/) 1.27.5 atau lebih baru, serta Xcode untuk iOS, tvOS, dan watchOS, pasang `nsgo` ([cara lain](../../docs/public/en/getting-started.md#install-nsgo)), lalu buat aplikasi dan jalankan dengan hot reload:
+Dengan [Go](https://go.dev/dl/) 1.27.4 atau lebih baru, serta Xcode untuk iOS, tvOS, dan watchOS, pasang `nsgo` ([cara lain](../../docs/public/en/getting-started.md#install-nsgo)), lalu buat aplikasi dan jalankan dengan hot reload:
 
 ```sh
 brew install nsgo-dev/tap/nsgo

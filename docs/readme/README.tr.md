@@ -84,7 +84,7 @@ Uygulamalar ayrıca mevcut iOS, Android, Go masaüstü ve web uygulamalarının 
 
 ## Başlarken
 
-[Go](https://go.dev/dl/) 1.27.5 veya üzeri (ve iOS, tvOS, watchOS için Xcode) ile `nsgo` aracını kurun ([diğer yöntemler](../../docs/public/en/getting-started.md#install-nsgo)), ardından bir uygulama oluşturup sıcak yeniden yükleme ile çalıştırın:
+[Go](https://go.dev/dl/) 1.27.4 veya üzeri (ve iOS, tvOS, watchOS için Xcode) ile `nsgo` aracını kurun ([diğer yöntemler](../../docs/public/en/getting-started.md#install-nsgo)), ardından bir uygulama oluşturup sıcak yeniden yükleme ile çalıştırın:
 
 ```sh
 brew install nsgo-dev/tap/nsgo

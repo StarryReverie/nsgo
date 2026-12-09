@@ -429,11 +429,11 @@ func newOnlineRegistryChecker(ctx context.Context) (*registryChecker, error) {
 func repoGoVersion() string {
 	data, err := os.ReadFile(filepath.Join("..", "..", "go.mod"))
 	if err != nil {
-		return "1.27.5"
+		return "1.27.4"
 	}
 	mf, err := modfile.ParseLax("go.mod", data, nil)
 	if err != nil || mf.Go == nil || mf.Go.Version == "" {
-		return "1.27.5"
+		return "1.27.4"
 	}
 	return mf.Go.Version
 }

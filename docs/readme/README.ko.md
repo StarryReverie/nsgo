@@ -84,7 +84,7 @@
 
 ## 시작하기
 
-[Go](https://go.dev/dl/) 1.27.5 이상(iOS, tvOS, watchOS에는 Xcode도)을 준비하고 `nsgo`를 설치한 다음([다른 방법](../../docs/public/en/getting-started.md#install-nsgo)), 앱을 생성해 핫 리로드로 실행합니다:
+[Go](https://go.dev/dl/) 1.27.4 이상(iOS, tvOS, watchOS에는 Xcode도)을 준비하고 `nsgo`를 설치한 다음([다른 방법](../../docs/public/en/getting-started.md#install-nsgo)), 앱을 생성해 핫 리로드로 실행합니다:
 
 ```sh
 brew install nsgo-dev/tap/nsgo

@@ -68,9 +68,9 @@ func nativeFixture(t *testing.T, target, name string, data []byte) *project {
 		t.Fatal(err)
 	}
 	writeFiles(t, dir, map[string]string{
-		"app/go.mod":                "module example.com/app\ngo 1.27.5\nrequire example.com/native v0.0.0\nreplace example.com/native => ../dep\n",
+		"app/go.mod":                "module example.com/app\ngo 1.27.4\nrequire example.com/native v0.0.0\nreplace example.com/native => ../dep\n",
 		"app/main.go":               "package main\nimport _ \"example.com/native\"\nfunc main() {}\n",
-		"dep/go.mod":                "module example.com/native\ngo 1.27.5\n",
+		"dep/go.mod":                "module example.com/native\ngo 1.27.4\n",
 		"dep/native.go":             "package native\n",
 		"dep/LICENSE":               string(license),
 		"dep/legal/native.txt":      string(license),
@@ -163,7 +163,7 @@ func TestPackageNativesLinuxPackageDependencies(t *testing.T) {
 	none := "version: 2\nlibraries:\n  linux_x64: []\n  linux_arm64: []\n"
 	media := "version: 2\nlibraries:\n  linux_x64:\n    - name: libfixture.so.1\n      path: lib/libfixture.so.1\n      sha256: " + nativeDigest(library) + "\n      licenses: [LICENSE]\n  linux_arm64: []\n"
 	files := map[string]string{
-		"app/go.mod":                "module example.com/app\ngo 1.27.5\nrequire (\n\texample.com/media v0.0.0\n\texample.com/neon v0.0.0\n\texample.com/sound v0.0.0\n\texample.com/tagged v0.0.0\n)\nreplace (\n\texample.com/media => ../media\n\texample.com/neon => ../neon\n\texample.com/sound => ../sound\n\texample.com/tagged => ../tagged\n)\n",
+		"app/go.mod":                "module example.com/app\ngo 1.27.4\nrequire (\n\texample.com/media v0.0.0\n\texample.com/neon v0.0.0\n\texample.com/sound v0.0.0\n\texample.com/tagged v0.0.0\n)\nreplace (\n\texample.com/media => ../media\n\texample.com/neon => ../neon\n\texample.com/sound => ../sound\n\texample.com/tagged => ../tagged\n)\n",
 		"app/main.go":               "package main\nimport (\n\t_ \"example.com/media\"\n\t_ \"example.com/sound\"\n)\nfunc main() {}\n",
 		"app/neon_arm64.go":         "package main\nimport _ \"example.com/neon\"\n",
 		"app/tagged.go":             "//go:build nativeextra\n\npackage main\nimport _ \"example.com/tagged\"\n",
@@ -181,7 +181,7 @@ func TestPackageNativesLinuxPackageDependencies(t *testing.T) {
 			"  linux_arm64:\n    depends:\n      deb: [libtagged1]\n      arch: [tagged]\n",
 	}
 	for _, name := range []string{"media", "neon", "sound", "tagged"} {
-		files[name+"/go.mod"] = "module example.com/" + name + "\ngo 1.27.5\n"
+		files[name+"/go.mod"] = "module example.com/" + name + "\ngo 1.27.4\n"
 		files[name+"/"+name+".go"] = "package " + name + "\n"
 		files[name+"/LICENSE"] = string(license)
 	}
