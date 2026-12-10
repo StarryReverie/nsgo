@@ -82,6 +82,7 @@ cx.SetTheme(theme)
 - `ui.WarmDuskTheme()` is a ready-made warm theme.
 - Without an explicit `cx.SetTheme`, `core.DefaultTheme` follows the OS system accent color on Linux, macOS and Windows (deriving hover, pressed, contrast text, focus ring and selection live) and falls back to default blue elsewhere; `cx.Env().AccentColor()` reads the raw color (`0` when unavailable).
 - `theme.Dynamic = true` shows the theme in the system's dynamic colors where the device has them, Material You's on Android 12 and later, and follows a new wallpaper in place; `cx.Env().DynamicColors()` reads their Material 3 roles.
+- `theme.Mapped(s)` passes every color of a theme through a `core.ColorMap`, so colors written in one palette show in another: `core.NewAnchorScheme` maps chosen colors onto their counterparts and blends the rest, while `core.OKLCHScheme` and `core.HCTScheme` shift lightness, hue and chroma. `s.Map(c)` maps one color.
 - `cx.SetAppearance` forces light or dark; `core.AppearanceSystem` follows the system. `cx.Dark()` says which shows.
 
 ## Colors in components

@@ -81,6 +81,7 @@ cx.SetTheme(theme)
 - `core.ParseTheme`은 YAML 테마 파일이나 shadcn/ui 테마의 CSS 변수를 읽습니다.
 - `ui.WarmDuskTheme()`은 미리 만든 따뜻한 테마입니다.
 - `theme.Dynamic = true`로 하면 기기에 동적 색상이 있을 때 테마가 시스템의 색(Android 12 이상의 Material You)을 쓰고, 배경화면을 바꾸면 그 자리에서 따라갑니다. `cx.Env().DynamicColors()`로 그 Material 3 역할을 읽습니다.
+- `theme.Mapped(s)`는 테마의 모든 색을 `core.ColorMap`에 통과시켜, 한 팔레트로 쓴 색을 다른 팔레트로 보여 줍니다. `core.NewAnchorScheme`은 고른 색을 대응하는 색으로 옮기고 나머지는 보간하며, `core.OKLCHScheme`과 `core.HCTScheme`은 명도, 색상, 채도를 옮깁니다. `s.Map(c)`는 색 하나를 변환합니다.
 - `cx.SetAppearance`는 라이트나 다크를 강제하고, `core.AppearanceSystem`은 시스템을 따릅니다. `cx.Dark()`로 표시 중인 외형을 압니다.
 
 ## 컴포넌트의 색

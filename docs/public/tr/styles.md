@@ -81,6 +81,7 @@ cx.SetTheme(theme)
 - `core.ParseTheme` bir YAML tema dosyasını veya bir shadcn/ui temasının CSS değişkenlerini okur.
 - `ui.WarmDuskTheme()` hazır bir sıcak temadır.
 - `theme.Dynamic = true`, cihazda dinamik renkler varsa temayı sistemin dinamik renkleriyle (Android 12 ve sonrasında Material You) gösterir ve yeni bir duvar kağıdını yerinde izler; `cx.Env().DynamicColors()` bunların Material 3 rollerini okur.
+- `theme.Mapped(s)` bir temanın her rengini bir `core.ColorMap`'den geçirir, böylece bir palette yazılan renkler başka bir palette görünür: `core.NewAnchorScheme` seçilen renkleri karşılıklarına taşır ve gerisini ara değerlerle bulur, `core.OKLCHScheme` ve `core.HCTScheme` ise açıklığı, tonu ve kromayı kaydırır. `s.Map(c)` tek bir rengi dönüştürür.
 - `cx.SetAppearance` açık veya koyuyu zorlar; `core.AppearanceSystem` sistemi izler. `cx.Dark()` hangisinin gösterildiğini söyler.
 
 ## Bileşenlerde renkler

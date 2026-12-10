@@ -81,6 +81,7 @@ cx.SetTheme(theme)
 - `core.ParseTheme` membaca file tema YAML, atau variabel CSS tema shadcn/ui.
 - `ui.WarmDuskTheme()` adalah tema hangat siap pakai.
 - `theme.Dynamic = true` menampilkan tema dengan warna dinamis sistem bila perangkat memilikinya (Material You di Android 12 ke atas) dan mengikuti wallpaper baru di tempat; `cx.Env().DynamicColors()` membaca peran Material 3-nya.
+- `theme.Mapped(s)` melewatkan setiap warna tema melalui `core.ColorMap`, sehingga warna yang ditulis dalam satu palet tampil di palet lain: `core.NewAnchorScheme` memetakan warna pilihan ke pasangannya dan menginterpolasi sisanya, sedangkan `core.OKLCHScheme` dan `core.HCTScheme` menggeser kecerahan, rona, dan kroma. `s.Map(c)` memetakan satu warna.
 - `cx.SetAppearance` memaksa terang atau gelap; `core.AppearanceSystem` mengikuti sistem. `cx.Dark()` memberi tahu mana yang tampil.
 
 ## Warna di komponen

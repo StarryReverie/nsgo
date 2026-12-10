@@ -81,6 +81,7 @@ cx.SetTheme(theme)
 - `core.ParseTheme` 讀取 YAML 主題檔案，或 shadcn/ui 主題的 CSS 變數。
 - `ui.WarmDuskTheme()` 是現成的暖色主題。
 - `theme.Dynamic = true` 讓主題在裝置有動態配色時使用系統的動態配色（Android 12 及以上的 Material You），換桌布後原地更新；`cx.Env().DynamicColors()` 讀取其中的 Material 3 角色。
+- `theme.Mapped(s)` 讓主題的每個顏色經過一個 `core.ColorMap`，用一套調色盤寫的顏色就能顯示成另一套：`core.NewAnchorScheme` 把選定的顏色對應到相應的顏色並內插其餘顏色，`core.OKLCHScheme` 和 `core.HCTScheme` 平移明度、色相和彩度。`s.Map(c)` 對應單一顏色。
 - `cx.SetAppearance` 強制淺色或深色；`core.AppearanceSystem` 跟隨系統。`cx.Dark()` 說明當前顯示哪種。
 
 ## 元件中的顏色

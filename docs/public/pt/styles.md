@@ -81,6 +81,7 @@ cx.SetTheme(theme)
 - `core.ParseTheme` lê um arquivo de tema YAML, ou as variáveis CSS de um tema shadcn/ui.
 - `ui.WarmDuskTheme()` é um tema quente pronto.
 - `theme.Dynamic = true` mostra o tema nas cores dinâmicas do sistema onde o dispositivo as tem (Material You no Android 12 ou posterior) e segue um novo papel de parede no lugar; `cx.Env().DynamicColors()` lê os seus papéis do Material 3.
+- `theme.Mapped(s)` passa cada cor de um tema por um `core.ColorMap`, para que cores escritas numa paleta apareçam em outra: `core.NewAnchorScheme` leva cores escolhidas às suas correspondentes e interpola o resto, e `core.OKLCHScheme` e `core.HCTScheme` deslocam luminosidade, matiz e croma. `s.Map(c)` transforma uma única cor.
 - `cx.SetAppearance` força claro ou escuro; `core.AppearanceSystem` segue o sistema. `cx.Dark()` diz qual está ativo.
 
 ## Cores em componentes

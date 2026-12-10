@@ -65,6 +65,20 @@ It reads a shadcn/ui theme file too, as NSH's apps write theirs: the CSS variabl
 
 An embedding host's `core.Tokens` go over every theme's palette by the same role names: `Values` in both appearances, `Dark` over them where a subtree shows dark. A value that is no color is dropped. A token's name is a color classes name in that host's app while the host gives it (`bg-brand`), as a theme's are.
 
+## Color schemes
+
+A `core.ColorMap` maps colors from the space an app writes them in to another scheme's, so an app written in one palette, such as a dark flavor, shows in any scheme it offers without a second set of colors: `theme.Mapped(s)` returns a copy of a theme with every color of both palettes, roles and `Colors` alike, passed through `s.Map`, and an app maps a color it holds outside the theme with `s.Map` itself. Mapping keeps alpha and the zero `Color`, which means unset, and leaves `Theme.Tailwind` alone. A scheme is a mechanism; which palette is the source and which schemes an app offers are the app's.
+
+| Scheme | Parameters | How it maps |
+| --- | --- | --- |
+| `AnchorScheme` | Pairs of opaque anchors, `NewAnchorScheme(from, to)` | Each anchor maps to its counterpart exactly; other colors follow a polyharmonic spline in OKLab over an affine fit, so far from the anchors the mapping keeps their overall shift. Anchors in a plane, as grays are, fit a constant instead |
+| `OKLCHScheme` | Lightness range, hue turn, chroma change | Moves colors in OKLCH; `Lightness: {1, 0}` turns a dark palette light |
+| `HCTScheme` | Tone range, hue turn, chroma change | Moves colors in Material's HCT, as Android's dynamic colors measure them |
+
+The zero values of `OKLCHScheme` and `HCTScheme` map every color to itself. A mapped color past sRGB keeps its lightness, or tone, and hue, and takes the most chroma sRGB has there. Between anchors that lie close to other anchors, a spline can overshoot slightly: Catppuccin Mocha's text sits near its lavender, so the color between its text and subtext maps about 0.01 lighter than Latte's two.
+
+`internal/colorspace` holds the conversions: sRGB's transfer function and luminance, OKLab and OKLCH, and HCT, ported from Material Color Utilities with the solver's matrices derived from the viewing conditions. Gradients, `base`'s color picker, plots, the terminal's contrast and the tool's launch screens compute through it too.
+
 ## ui
 
 `ui` styles `base` in NSGo's look, for apps and the gallery alike: flat bordered cards and controls, 28 pt tall in 13 pt text by default, with touch sizes, compact sheets and system controls enabled via `ui.SetAdapt` ([adapting](#adapting)). Its components read their roles from `Palette.Colors`, which `core.DefaultTheme` provides. It also includes `ui.WarmDuskTheme` (Warm Dusk, 暖暮), finishes, motion, standard controls, and `ui/chat`. Gallery-only demo helpers stay in `examples/gallery/parts.go`. Read `ui.ColorsOf`, `ui.TintsOf` and `ui.FinOf` only inside a `StyleFunc`, `Draw` or other tracked function so theme and appearance changes restyle in place without losing state or scroll positions (`colors.Now()` snapshots all roles for `Draw`; `ui.Themed` holds per-part styles). `TestAppearanceRestylesInPlace` checks every demo and component against a fresh dark build.

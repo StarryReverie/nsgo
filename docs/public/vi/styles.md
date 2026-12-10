@@ -81,6 +81,7 @@ cx.SetTheme(theme)
 - `core.ParseTheme` đọc tệp chủ đề YAML, hoặc biến CSS của chủ đề shadcn/ui.
 - `ui.WarmDuskTheme()` là chủ đề tông ấm có sẵn.
 - `theme.Dynamic = true` hiển thị chủ đề bằng màu động của hệ thống khi thiết bị có (Material You trên Android 12 trở lên) và cập nhật tại chỗ khi đổi hình nền; `cx.Env().DynamicColors()` đọc các vai trò Material 3 của chúng.
+- `theme.Mapped(s)` cho mọi màu của chủ đề đi qua một `core.ColorMap`, nhờ đó màu viết theo một bảng màu hiển thị theo bảng màu khác: `core.NewAnchorScheme` ánh xạ các màu đã chọn sang màu tương ứng và nội suy phần còn lại, còn `core.OKLCHScheme` và `core.HCTScheme` dịch độ sáng, sắc độ và độ bão hòa. `s.Map(c)` ánh xạ một màu.
 - `cx.SetAppearance` ép sáng hoặc tối; `core.AppearanceSystem` theo hệ thống. `cx.Dark()` cho biết đang hiển thị chế độ nào.
 
 ## Màu trong thành phần
