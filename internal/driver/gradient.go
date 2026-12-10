@@ -3,6 +3,8 @@ package driver
 import (
 	"hash/maphash"
 	"math"
+
+	"github.com/nsgo-dev/nsgo/internal/colorspace"
 )
 
 // Gradient is a gradient image, as CSS's linear-gradient(),
@@ -444,62 +446,36 @@ func MixColors(a, b Color, t float32, space ColorSpace) Color {
 	return packColor([4]float64{r, g, bl, alpha})
 }
 
-func toLinear(c float64) float64 {
-	if c <= 0.04045 {
-		return c / 12.92
-	}
-	return math.Pow((c+0.055)/1.055, 2.4)
-}
-
-func fromLinear(c float64) float64 {
-	if c <= 0.0031308 {
-		return c * 12.92
-	}
-	return 1.055*math.Pow(c, 1/2.4) - 0.055
-}
-
 // toSpace converts sRGB channels to space's coordinates.
 func toSpace(r, g, b float64, space ColorSpace) [3]float64 {
 	switch space {
 	case ColorSpaceSRGB:
 		return [3]float64{r, g, b}
 	case ColorSpaceLinearSRGB:
-		return [3]float64{toLinear(r), toLinear(g), toLinear(b)}
+		return [3]float64{colorspace.Linearize(r), colorspace.Linearize(g), colorspace.Linearize(b)}
 	}
-	r, g, b = toLinear(r), toLinear(g), toLinear(b)
-	l := math.Cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b)
-	m := math.Cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b)
-	s := math.Cbrt(0.0883024619*r + 0.2817188376*g + 0.6299787005*b)
-	lab := [3]float64{
-		0.2104542553*l + 0.7936177850*m - 0.0040720468*s,
-		1.9779984951*l - 2.4285922050*m + 0.4505937099*s,
-		0.0259040371*l + 0.7827717662*m - 0.8086757660*s,
-	}
+	lab := colorspace.RGB{r, g, b}.OKLab()
 	if space == ColorSpaceOklch {
-		h := math.Atan2(lab[2], lab[1]) * 180 / math.Pi
-		return [3]float64{lab[0], math.Hypot(lab[1], lab[2]), math.Mod(h+360, 360)}
+		lch := lab.LCh()
+		return [3]float64{lch.L, lch.C, lch.H}
 	}
-	return lab
+	return [3]float64{lab.L, lab.A, lab.B}
 }
 
-// fromSpace converts space's coordinates to sRGB channels.
+// fromSpace converts space's coordinates to sRGB channels, unclamped.
 func fromSpace(c [3]float64, space ColorSpace) (r, g, b float64) {
 	switch space {
 	case ColorSpaceSRGB:
 		return c[0], c[1], c[2]
 	case ColorSpaceLinearSRGB:
-		return fromLinear(c[0]), fromLinear(c[1]), fromLinear(c[2])
-	case ColorSpaceOklch:
-		s, co := math.Sincos(c[2] * math.Pi / 180)
-		c = [3]float64{c[0], c[1] * co, c[1] * s}
+		return colorspace.Delinearize(c[0]), colorspace.Delinearize(c[1]), colorspace.Delinearize(c[2])
 	}
-	l := c[0] + 0.3963377774*c[1] + 0.2158037573*c[2]
-	m := c[0] - 0.1055613458*c[1] - 0.0638541728*c[2]
-	s := c[0] - 0.0894841775*c[1] - 1.2914855480*c[2]
-	l, m, s = l*l*l, m*m*m, s*s*s
-	return fromLinear(4.0767416621*l - 3.3077115913*m + 0.2309699292*s),
-		fromLinear(-1.2684380046*l + 2.6097574011*m - 0.3413193965*s),
-		fromLinear(-0.0041960863*l - 0.7034186147*m + 1.7076147010*s)
+	lab := colorspace.Lab{L: c[0], A: c[1], B: c[2]}
+	if space == ColorSpaceOklch {
+		lab = colorspace.LCh{L: c[0], C: c[1], H: c[2]}.Lab()
+	}
+	rgb := lab.RGB()
+	return rgb[0], rgb[1], rgb[2]
 }
 
 // ColorAt returns the gradient's color at fraction t of its line, as

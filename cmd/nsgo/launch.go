@@ -8,11 +8,11 @@ import (
 	"image"
 	"image/draw"
 	"image/png"
-	"math"
 	"os"
 	"path/filepath"
 
 	"github.com/nsgo-dev/nsgo/cmd/nsgo/apk"
+	"github.com/nsgo-dev/nsgo/internal/colorspace"
 )
 
 const launchImageSize = 128 // points or dp
@@ -253,14 +253,8 @@ func webLaunchVars(a launchAppearance) string {
 
 // launchInk is black or white, whichever is more legible on the opaque color c (0xFFRRGGBB): white where c's relative luminance is below 0.179, at which both contrast the same.
 func launchInk(c uint32) string {
-	linear := func(v uint32) float64 {
-		s := float64(v&0xff) / 255
-		if s <= 0.04045 {
-			return s / 12.92
-		}
-		return math.Pow((s+0.055)/1.055, 2.4)
-	}
-	if 0.2126*linear(c>>16)+0.7152*linear(c>>8)+0.0722*linear(c) < 0.179 {
+	channel := func(v uint32) float64 { return float64(v&0xff) / 255 }
+	if (colorspace.RGB{channel(c >> 16), channel(c >> 8), channel(c)}).Luminance() < 0.179 {
 		return "#ffffff"
 	}
 	return "#000000"

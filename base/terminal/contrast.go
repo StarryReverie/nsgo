@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/internal/colorspace"
 )
 
 // Emoji are color glyphs. Their text paint is not their visible colors.
@@ -12,14 +13,8 @@ func emojiRune(r rune) bool {
 }
 
 func luminance(c core.Color) float64 {
-	linear := func(v uint8) float64 {
-		x := float64(v) / 255
-		if x <= 0.04045 {
-			return x / 12.92
-		}
-		return math.Pow((x+0.055)/1.055, 2.4)
-	}
-	return 0.2126*linear(uint8(c>>24)) + 0.7152*linear(uint8(c>>16)) + 0.0722*linear(uint8(c>>8))
+	r, g, b, _ := c.Components()
+	return colorspace.RGB{r, g, b}.Luminance()
 }
 
 func contrastRatio(a, b core.Color) float64 {

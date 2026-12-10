@@ -60,7 +60,7 @@ Apps import the public packages; `internal/` holds the implementation, which onl
 | `internal/driver` | `nsh-core`'s mount protocol | The mount protocol, events and `TextEngine`; what every backend runs, such as the `Animator` |
 | `internal/devtools` | — | What DevTools read from a running app's trees and send them; `core` draws their overlay, the layout audit's included ([tool](docs/architecture/tool.md#dev-loop)) |
 | `internal/layout` | Taffy | Block, flexbox and grid layout, checked against Taffy's fixtures |
-| `internal/colorspace` | — (Material Color Utilities' CAM16 and HCT) | sRGB, OKLab, OKLCH and HCT conversions, with gamut mapping |
+| `internal/colorspace` | — (Material Color Utilities' CAM16 and HCT) | The color math the module shares: sRGB's transfer function and luminance, and OKLab, OKLCH and HCT conversions with gamut mapping |
 | `internal/shader`, `internal/shader/wgsl`, `internal/shaderir` | — (a fork of Ebitengine's Kage); `nsh-core`'s `shader` | The shader compilers: Go's syntax and WGSL checked into an IR, written as MSL, GLSL or HLSL ([shaders](docs/architecture/shaders.md)) |
 | `internal/engine` | `nsh-engine` | The engine goroutine: a mailbox, a batch per commit, storage files, the performance monitor |
 | `internal/platform/tui` | `nsh-platform-tui` | Terminal cells, fixed-grid text and terminal input under the `nsgotui` tag ([terminal backend](docs/architecture/terminal.md#backend)) |

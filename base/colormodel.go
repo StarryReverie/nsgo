@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/internal/colorspace"
 )
 
 // ColorSpace is a way of writing a color by channels.
@@ -440,76 +441,16 @@ func hslToRGB(t [3]float64) [3]float64 {
 	return [3]float64{f(0), f(8), f(4)}
 }
 
-func toLinear(c float64) float64 {
-	if c <= 0.04045 {
-		return c / 12.92
-	}
-	return math.Pow((c+0.055)/1.055, 2.4)
-}
-
-func fromLinear(c float64) float64 {
-	if c <= 0.0031308 {
-		return 12.92 * c
-	}
-	return 1.055*math.Pow(c, 1/2.4) - 0.055
-}
-
 func rgbToOKLCH(rgb [3]float64) [3]float64 {
-	r, g, b := toLinear(rgb[0]), toLinear(rgb[1]), toLinear(rgb[2])
-	l := math.Cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b)
-	m := math.Cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b)
-	s := math.Cbrt(0.0883024619*r + 0.2817188376*g + 0.6299787005*b)
-	lightness := 0.2104542553*l + 0.793617785*m - 0.0040720468*s
-	a := 1.9779984951*l - 2.428592205*m + 0.4505937099*s
-	bb := 0.0259040371*l + 0.7827717662*m - 0.808675766*s
-	chroma := math.Hypot(a, bb)
-	hue := 0.0
-	if chroma >= colorAchromatic {
-		hue = remEuclid(math.Atan2(bb, a)*180/math.Pi, 360)
+	lch := colorspace.RGB(rgb).OKLab().LCh()
+	if lch.C < colorAchromatic {
+		lch.H = 0
 	}
-	return [3]float64{lightness * 100, chroma, hue}
-}
-
-// oklchToLinear is OKLCH in linear sRGB, unclamped.
-func oklchToLinear(t [3]float64) [3]float64 {
-	l, h := t[0]/100, t[2]*math.Pi/180
-	a, b := t[1]*math.Cos(h), t[1]*math.Sin(h)
-	cube := func(v float64) float64 { return v * v * v }
-	l3 := cube(l + 0.3963377774*a + 0.2158037573*b)
-	m3 := cube(l - 0.1055613458*a - 0.0638541728*b)
-	s3 := cube(l - 0.0894841775*a - 1.291485548*b)
-	return [3]float64{4.0767416621*l3 - 3.3077115913*m3 + 0.2309699292*s3,
-		-1.2684380046*l3 + 2.6097574011*m3 - 0.3413193965*s3,
-		-0.0041960863*l3 - 0.7034186147*m3 + 1.707614701*s3}
+	return [3]float64{lch.L * 100, lch.C, lch.H}
 }
 
 // oklchToRGB is OKLCH in sRGB: a color past sRGB is the one of its
 // lightness and hue with the most chroma sRGB has, CSS Color 4's mapping.
 func oklchToRGB(t [3]float64) [3]float64 {
-	inside := func(v [3]float64) bool {
-		for _, c := range v {
-			if c < -1e-6 || c > 1+1e-6 {
-				return false
-			}
-		}
-		return true
-	}
-	linear := oklchToLinear(t)
-	if !inside(linear) {
-		low, high := 0.0, t[1]
-		for range 20 {
-			mid := (low + high) / 2
-			if inside(oklchToLinear([3]float64{t[0], mid, t[2]})) {
-				low = mid
-			} else {
-				high = mid
-			}
-		}
-		linear = oklchToLinear([3]float64{t[0], low, t[2]})
-	}
-	var out [3]float64
-	for i, c := range linear {
-		out[i] = fromLinear(min(max(c, 0), 1))
-	}
-	return out
+	return [3]float64(colorspace.LCh{L: t[0] / 100, C: t[1], H: t[2]}.RGB())
 }

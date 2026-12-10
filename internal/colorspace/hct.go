@@ -6,7 +6,8 @@ import "math"
 // and chroma, and CIELAB's L* as its tone from 0 to 100.
 type HCT struct{ H, C, T float64 }
 
-// yFromLinrgb weighs linear sRGB into relative luminance.
+// yFromLinrgb weighs linear sRGB into relative luminance, as Luminance
+// does.
 var yFromLinrgb = [3]float64{0.2126, 0.7152, 0.0722}
 
 // HCT returns c in HCT; c is clamped to the gamut first.
@@ -14,8 +15,7 @@ func (c RGB) HCT() HCT {
 	c = c.Clamped()
 	lin := [3]float64{Linearize(c[0]) * 100, Linearize(c[1]) * 100, Linearize(c[2]) * 100}
 	_, chroma, hue := cam16(lin)
-	y := yFromLinrgb[0]*lin[0] + yFromLinrgb[1]*lin[1] + yFromLinrgb[2]*lin[2]
-	return HCT{H: hue, C: chroma, T: LstarFromY(y)}
+	return HCT{H: hue, C: chroma, T: LstarFromY(c.Luminance() * 100)}
 }
 
 // RGB returns c in sRGB. A color past the gamut becomes the one of its

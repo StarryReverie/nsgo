@@ -1,6 +1,7 @@
-// Package colorspace converts sRGB colors to and from OKLab, OKLCH and
-// Material's HCT, the spaces core's color schemes compute in. It imports
-// only the standard library.
+// Package colorspace holds the color math the module shares: sRGB's
+// transfer function and luminance, and conversions to and from OKLab,
+// OKLCH and Material's HCT, which gradients, the color picker, plots and
+// core's color schemes compute in. It imports only the standard library.
 package colorspace
 
 import "math"
@@ -23,6 +24,11 @@ func Delinearize(c float64) float64 {
 		return c * 12.92
 	}
 	return 1.055*math.Pow(c, 1/2.4) - 0.055
+}
+
+// Luminance returns c's relative luminance from 0 to 1, as WCAG weighs it.
+func (c RGB) Luminance() float64 {
+	return 0.2126*Linearize(c[0]) + 0.7152*Linearize(c[1]) + 0.0722*Linearize(c[2])
 }
 
 // gamutEpsilon absorbs the rounding of a round trip through another space.

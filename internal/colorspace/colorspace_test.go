@@ -72,6 +72,17 @@ func TestOKLChGamutMapping(t *testing.T) {
 	}
 }
 
+func TestLuminance(t *testing.T) {
+	for _, tc := range []struct {
+		in   RGB
+		want float64
+	}{{RGB{0, 0, 0}, 0}, {RGB{1, 1, 1}, 1}, {RGB{1, 0, 0}, 0.2126}, {RGB{0.5, 0.5, 0.5}, 0.21404114}} {
+		if got := tc.in.Luminance(); !near(got, tc.want, 1e-8) {
+			t.Errorf("%v: Luminance = %v, want %v", tc.in, got, tc.want)
+		}
+	}
+}
+
 func TestLstar(t *testing.T) {
 	if got := YFromLstar(50); !near(got, 18.418651851244416, 1e-9) {
 		t.Errorf("YFromLstar(50) = %v", got)

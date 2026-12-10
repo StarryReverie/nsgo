@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/nsgo-dev/nsgo/internal/colorspace"
 	"github.com/nsgo-dev/nsgo/internal/shaderir"
 )
 
@@ -3608,19 +3609,11 @@ func applyBlend(bs *GPUBlendState, src, dst, c [4]float32, clamp bool) (float32,
 // --- Format quantization, sRGB, float16, and RG11B10F conversion ---
 
 func srgbToLinear(c float32) float32 {
-	c = clamp01(c)
-	if c <= 0.04045 {
-		return c / 12.92
-	}
-	return float32(math.Pow(float64((c+0.055)/1.055), 2.4))
+	return float32(colorspace.Linearize(float64(clamp01(c))))
 }
 
 func linearToSRGB(c float32) float32 {
-	c = clamp01(c)
-	if c <= 0.0031308 {
-		return c * 12.92
-	}
-	return float32(1.055*math.Pow(float64(c), 1.0/2.4) - 0.055)
+	return float32(colorspace.Delinearize(float64(clamp01(c))))
 }
 
 func float32ToFloat16(f float32) uint16 {

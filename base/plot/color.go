@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/internal/colorspace"
 )
 
 // colorKind is what a ColorScale colors.
@@ -173,49 +174,29 @@ func ramp(colors []core.Color, t float32) core.Color {
 	}
 }
 
-// oklab is a color in OKLab (Björn Ottosson's matrices), with its alpha.
-type oklab struct{ l, a, b, alpha float64 }
+// oklab is a color in OKLab, with its alpha.
+type oklab struct {
+	colorspace.Lab
+	alpha float64
+}
 
 func toOKLab(c core.Color) oklab {
 	r, g, b, alpha := c.Components()
-	linear := func(c float64) float64 {
-		if c <= 0.04045 {
-			return c / 12.92
-		}
-		return math.Pow((c+0.055)/1.055, 2.4)
-	}
-	r, g, b = linear(r), linear(g), linear(b)
-	l := math.Cbrt(0.41222147*r + 0.53633255*g + 0.051445995*b)
-	m := math.Cbrt(0.2119035*r + 0.6806995*g + 0.10739696*b)
-	s := math.Cbrt(0.08830246*r + 0.28171885*g + 0.6299787*b)
-	return oklab{0.21045426*l + 0.7936178*m - 0.004072047*s, 1.9779985*l - 2.4285922*m + 0.4505937*s,
-		0.025904037*l + 0.78277177*m - 0.80867577*s, alpha}
+	return oklab{colorspace.RGB{r, g, b}.OKLab(), alpha}
 }
 
 func (c oklab) color() core.Color {
-	l := c.l + 0.39633778*c.a + 0.21580376*c.b
-	m := c.l - 0.105561346*c.a - 0.06385417*c.b
-	s := c.l - 0.08948418*c.a - 1.2914855*c.b
-	l, m, s = l*l*l, m*m*m, s*s*s
-	r := 4.0767417*l - 3.3077116*m + 0.23096994*s
-	g := -1.268438*l + 2.6097574*m - 0.34131938*s
-	b := -0.0041960863*l - 0.7034186*m + 1.7076147*s
-	channel := func(c float64) uint32 {
-		if c <= 0.0031308 {
-			c *= 12.92
-		} else {
-			c = 1.055*math.Pow(c, 1/2.4) - 0.055
-		}
-		return uint32(min(max(c, 0), 1)*255 + 0.5)
-	}
-	return core.Color(channel(r)<<24 | channel(g)<<16 | channel(b)<<8 | uint32(min(max(c.alpha, 0), 1)*255+0.5))
+	rgb := c.RGB()
+	channel := func(c float64) uint32 { return uint32(min(max(c, 0), 1)*255 + 0.5) }
+	return core.Color(channel(rgb[0])<<24 | channel(rgb[1])<<16 | channel(rgb[2])<<8 | channel(c.alpha))
 }
 
 // mixOKLab is the color t of the way from a to b.
 func mixOKLab(a, b core.Color, t float32) core.Color {
 	p, q, f := toOKLab(a), toOKLab(b), float64(t)
-	return oklab{p.l + (q.l-p.l)*f, p.a + (q.a-p.a)*f, p.b + (q.b-p.b)*f, p.alpha + (q.alpha-p.alpha)*f}.color()
+	mix := colorspace.Lab{L: p.L + (q.L-p.L)*f, A: p.A + (q.A-p.A)*f, B: p.B + (q.B-p.B)*f}
+	return oklab{mix, p.alpha + (q.alpha-p.alpha)*f}.color()
 }
 
 // isDark reports whether light text reads better on c.
-func isDark(c core.Color) bool { return toOKLab(c).l < 0.65 }
+func isDark(c core.Color) bool { return toOKLab(c).L < 0.65 }

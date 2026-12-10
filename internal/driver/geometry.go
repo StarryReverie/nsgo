@@ -1,6 +1,10 @@
 package driver
 
-import "math"
+import (
+	"math"
+
+	"github.com/nsgo-dev/nsgo/internal/colorspace"
+)
 
 // Points is a length in platform-independent points (iOS points, Android dp,
 // CSS pixels at a zoom of 1).
@@ -260,14 +264,8 @@ func (c Color) Over(under Color) Color {
 
 // Dark reports whether black text on c would contrast less than white text: its relative luminance, as WCAG computes it, is below the one at which both contrast the same.
 func (c Color) Dark() bool {
-	linear := func(v float64) float64 {
-		if v <= 0.04045 {
-			return v / 12.92
-		}
-		return math.Pow((v+0.055)/1.055, 2.4)
-	}
 	r, g, b, _ := c.Components()
-	return 0.2126*linear(r)+0.7152*linear(g)+0.0722*linear(b) < 0.179
+	return colorspace.RGB{r, g, b}.Luminance() < 0.179
 }
 
 // Components returns the red, green, blue and alpha channels from 0 to 1.
