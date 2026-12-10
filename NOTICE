@@ -20,6 +20,11 @@ Copyright (c) Microsoft Corporation and Contributors, licensed under the MIT
 License (cmd/nsgo/pri/LICENSE). It writes resource indices in Go rather than
 calling Windows SDK tools.
 
+internal/colorspace's CAM16 and HCT port Material Color Utilities,
+https://github.com/material-foundation/material-color-utilities, Copyright 2021
+Google LLC, licensed under the Apache License, Version 2.0. NSGo derives the
+solver's matrices from the viewing conditions instead of copying them.
+
 core/tailwind_palette.go is Tailwind CSS's default palette,
 https://github.com/tailwindlabs/tailwindcss, Copyright (c) Tailwind Labs, Inc.,
 licensed under the MIT License, converted to sRGB as NSH converts it.

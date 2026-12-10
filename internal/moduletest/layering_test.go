@@ -61,6 +61,8 @@ var layers = []struct {
 	{"internal/keystroke", nil},
 	{"internal/logging", nil},
 	{"internal/filelock", nil},
+	// Color space conversions are arithmetic on the standard library alone.
+	{"internal/colorspace", nil},
 	{"internal/appstartup", nil},
 	{"internal/appcast", nil},
 	{"internal/processstart", nil},
