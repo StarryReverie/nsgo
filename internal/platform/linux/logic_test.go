@@ -2107,6 +2107,14 @@ func TestWheelNotchesPassOnAtThePendingEdge(t *testing.T) {
 	if inner.wheeling == nil || inner.wheeling.To.Y != 50 || outer.wheeling != nil {
 		t.Fatalf("inner motion %+v, outer motion %+v; want only the inner easing to its end at 50", inner.wheeling, outer.wheeling)
 	}
+	// A notch coming at once stays on the inner view at its edge: one
+	// scroll moves one view.
+	w.wheel(at, 0, 1, true)
+	if outer.wheeling != nil || inner.wheeling == nil || inner.wheeling.To.Y != 50 {
+		t.Fatalf("outer motion %+v, inner motion %+v; want the inner kept at 50 and the outer still", outer.wheeling, inner.wheeling)
+	}
+	// After a pause the next notch finds its view anew and passes on.
+	w.wheelLast = time.Time{}
 	w.wheel(at, 0, 48, true)
 	if outer.wheeling == nil || outer.wheeling.To.Y != 48 || inner.wheeling == nil {
 		t.Fatalf("outer motion %+v, inner motion %+v; want the outer easing to 48 while the inner goes on", outer.wheeling, inner.wheeling)
@@ -2125,10 +2133,12 @@ func TestWheelNotchesPassOnAtThePendingEdge(t *testing.T) {
 	w.views = append(w.views, horiz)
 	inner.wheeling = nil
 	inner.offset.Y = 50
+	w.wheelLast = time.Time{}
 	w.wheel(at, 48, 0, true) // start horizontal ease
 	if horiz.wheeling == nil {
 		t.Fatal("horizontal view did not start easing")
 	}
+	w.wheelLast = time.Time{} // a new scroll, not the horizontal one
 	w.wheel(at, 0, -48, true) // reverse vertically
 	if outer.wheeling != nil {
 		t.Fatalf("outer wheeling = %+v after vertical reversal, want stopped", outer.wheeling)
@@ -2138,6 +2148,52 @@ func TestWheelNotchesPassOnAtThePendingEdge(t *testing.T) {
 	}
 	if horiz.wheeling == nil {
 		t.Fatal("vertical reversal stopped an unrelated horizontal ease")
+	}
+}
+
+// TestWheelStaysOnItsViewAsAnotherComesUnder scrolls a page until a view
+// that scrolls too comes under the pointer: the wheel's notches and the
+// touchpad's scroll stay on the page, and only a new scroll moves the view.
+func TestWheelStaysOnItsViewAsAnotherComesUnder(t *testing.T) {
+	eng := engine.Start(noopPlatform{}, func(*core.Scope) core.Node { return core.View{} }, engine.Options{})
+	t.Cleanup(eng.Close)
+	w, page := scrollByWindow(eng)
+	at := driver.Point{X: 150, Y: 50}
+	block := &view{
+		id: 3, kind: driver.KindScroll, style: driver.ViewStyle{Opacity: 1}, parent: page,
+		frame: driver.Bounds{Size: driver.Size{Width: 300, Height: 100}},
+		size:  driver.Size{Width: 300, Height: 400},
+	}
+	w.views = append(w.views, block)
+
+	w.wheel(at, 0, 1, true)
+	if page.wheeling == nil {
+		t.Fatal("the page did not take the wheel")
+	}
+	to := page.wheeling.To.Y
+	page.children = []*view{block} // the page brings the block under the pointer
+	w.wheel(at, 0, 1, true)
+	if block.wheeling != nil || page.wheeling == nil || page.wheeling.To.Y <= to {
+		t.Fatalf("block motion %+v, page motion %+v; want the page going on past %v", block.wheeling, page.wheeling, to)
+	}
+
+	// A touchpad's scroll stays on the page however long it pauses.
+	w.wheelBegin()
+	page.wheeling, page.children = nil, nil
+	w.wheel(at, 0, 10, false)
+	page.children = []*view{block}
+	w.wheelLast = time.Time{}
+	from := page.offset.Y
+	w.wheel(at, 0, 10, false)
+	if block.offset.Y != 0 || page.offset.Y != from+10 {
+		t.Fatalf("block at %v, page at %v; want the page moved 10 from %v", block.offset.Y, page.offset.Y, from)
+	}
+
+	// Fingers landing again begin a scroll the block takes.
+	w.wheelBegin()
+	w.wheel(at, 0, 10, false)
+	if block.offset.Y != 10 {
+		t.Fatalf("block at %v after a new scroll, want 10", block.offset.Y)
 	}
 }
 
@@ -2308,5 +2364,44 @@ func TestCaptureOverlaySkipsMutationsDuringBackdropAndTrayWalk(t *testing.T) {
 	w.trayWalk = true
 	if w.captureOverlay(root, popupView.widget, 0) || w.captureOverlay(root, topmostView.widget, 0) {
 		t.Fatal("captureOverlay ran during trayWalk")
+	}
+}
+
+// TestWheelTurnsSidewaysRow turns a mouse wheel over a row that only
+// scrolls sideways: with no vertical view able to move, the turn scrolls
+// the row; inside a list that can move, the list takes it; a touchpad's
+// vertical swipe never turns sideways.
+func TestWheelTurnsSidewaysRow(t *testing.T) {
+	eng := engine.Start(noopPlatform{}, func(*core.Scope) core.Node { return core.View{} }, engine.Options{})
+	t.Cleanup(eng.Close)
+	w, list := scrollByWindow(eng)
+	visible := driver.ViewStyle{Opacity: 1}
+	row := &view{
+		id: 3, kind: driver.KindScroll, style: visible, parent: list,
+		scroll: driver.ScrollConfig{Horizontal: true},
+		frame:  driver.Bounds{Size: driver.Size{Width: 300, Height: 100}},
+		size:   driver.Size{Width: 900, Height: 100},
+	}
+	list.children = []*view{row}
+	w.views = append(w.views, row)
+	at := driver.Point{X: 150, Y: 50}
+
+	w.wheel(at, 0, 1, true)
+	if list.wheeling == nil || row.wheeling != nil {
+		t.Fatalf("list motion %+v, row motion %+v; want the list to take the wheel", list.wheeling, row.wheeling)
+	}
+
+	list.wheeling = nil
+	list.size.Height = 400    // nothing to scroll vertically
+	w.wheelLast = time.Time{} // a new scroll
+	w.wheel(at, 0, 1, true)
+	if row.wheeling == nil || row.wheeling.To.X != 45 || list.wheeling != nil {
+		t.Fatalf("row motion %+v, list motion %+v; want the row easing to 45", row.wheeling, list.wheeling)
+	}
+
+	row.wheeling = nil
+	w.wheel(at, 0, 10, false)
+	if row.offset.X != 0 {
+		t.Fatalf("touchpad swipe moved the row to %v, want it to stay", row.offset.X)
 	}
 }
