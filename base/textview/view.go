@@ -105,6 +105,13 @@ type TextView struct {
 	CodeBlockActions      []CodeAction
 	RenderCodeBlockAction func(cx *core.Scope, action CodeBlockAction) core.Node
 	OnCodeBlockAction     func(CodeActionEvent)
+	// CodeBlockMaxLines, when above 0, caps each code block at that many
+	// lines, scrolling the rest vertically. The cap is the line height
+	// StyleOf and Styles give the code (LineHeight, or LineHeightEm or
+	// LineHeightMultiple with a FontSize), from PartRoot down to
+	// PartCodeBlockCode, plus PartCodeBlockScroll's vertical padding;
+	// without a line height there, blocks are not capped.
+	CodeBlockMaxLines int
 	// RenderTableActions shows content above each table, in
 	// PartTableActions.
 	RenderTableActions func(cx *core.Scope, table Table) core.Node
@@ -920,8 +927,18 @@ func (r *renderer) code(cx *core.Scope, c CodeBlock, live func() CodeBlock, care
 			}
 			return &core.SelectionBlock{Kind: core.SelectionBlockCode, Language: cur.Language, Meta: cur.Meta, Inlines: inlines}
 		}})
-	children := []core.Node{core.Scroll{Horizontal: true, HideIndicator: r.tv.NoCodeBlockScrollbar,
-		Class: r.class(PartCodeBlockScroll), StyleFunc: func() core.Style { return r.style(PartCodeBlockScroll) }, Children: []core.Node{code}}}
+	var scroll core.Node = core.Scroll{Horizontal: true, HideIndicator: r.tv.NoCodeBlockScrollbar,
+		Class: r.class(PartCodeBlockScroll), StyleFunc: func() core.Style { return r.style(PartCodeBlockScroll) }, Children: []core.Node{code}}
+	if r.tv.CodeBlockMaxLines > 0 {
+		inner := scroll
+		scroll = core.Scroll{HideIndicator: r.tv.NoCodeBlockScrollbar, StyleFunc: func() core.Style {
+			if h := r.codeBlockMaxHeight(); h > 0 {
+				return core.Style{MaxHeight: core.Pt(h)}
+			}
+			return core.Style{}
+		}, Children: []core.Node{inner}}
+	}
+	children := []core.Node{scroll}
 	if len(r.tv.CodeBlockActions) > 0 {
 		// Build the actions once and read the latest code on press so a
 		// streaming code block keeps its action buttons (and copy feedback)
@@ -939,6 +956,35 @@ func (r *renderer) code(cx *core.Scope, c CodeBlock, live func() CodeBlock, care
 		})
 	}
 	return core.View{Class: r.class(PartCodeBlock), StyleFunc: func() core.Style { return r.style(PartCodeBlock) }, Children: children}
+}
+
+// codeBlockMaxHeight is the height of CodeBlockMaxLines lines of code
+// with PartCodeBlockScroll's vertical padding, or 0 when the parts give
+// the code no line height.
+func (r *renderer) codeBlockMaxHeight() core.Points {
+	var size, lineHeight, multiple core.Points
+	for _, p := range []Part{PartRoot, PartCodeBlock, PartCodeBlockScroll, PartCodeBlockCode} {
+		s := r.style(p)
+		if s.FontSize != 0 {
+			size = s.FontSize
+		}
+		switch {
+		case s.LineHeight != 0:
+			lineHeight, multiple = s.LineHeight, 0
+		case s.LineHeightEm != 0 && size != 0:
+			lineHeight, multiple = core.Points(s.LineHeightEm)*size, 0
+		case s.LineHeightMultiple != 0:
+			lineHeight, multiple = 0, core.Points(s.LineHeightMultiple)
+		}
+	}
+	if multiple != 0 {
+		lineHeight = multiple * size
+	}
+	if lineHeight <= 0 {
+		return 0
+	}
+	pad := r.style(PartCodeBlockScroll).Padding
+	return core.Points(r.tv.CodeBlockMaxLines)*lineHeight + pad.Top + pad.Bottom
 }
 
 // codeAction is a code block's action button.

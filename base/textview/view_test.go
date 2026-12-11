@@ -538,3 +538,33 @@ func TestTextViewPluginsDrawCodeBlocks(t *testing.T) {
 		t.Errorf("a go block shows no code")
 	}
 }
+
+// TestTextViewCodeBlockMaxLines caps a long code block at CodeBlockMaxLines
+// lines of its line height and its scroll's padding, and leaves a short one
+// its own height.
+func TestTextViewCodeBlockMaxLines(t *testing.T) {
+	for _, tc := range []struct {
+		lines int
+		want  core.Points
+	}{
+		{30, 16*10 + 2*4},
+		{3, 3*10 + 2*4},
+	} {
+		code := strings.TrimSuffix(strings.Repeat("line\n", tc.lines), "\n")
+		app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+			return textview.TextView{Markdown: "```\n" + code + "\n```", TestID: "doc", CodeBlockMaxLines: 16,
+				StyleOf: func(p textview.Part) core.Style {
+					switch p {
+					case textview.PartCodeBlockScroll:
+						return core.Style{Padding: core.Edges{Top: 4, Bottom: 4}}
+					case textview.PartCodeBlockCode:
+						return core.Style{FontSize: 8, LineHeight: 10}
+					}
+					return core.Style{}
+				}}
+		})
+		if got := app.Find("id:doc").Frame.Size.Height; got != tc.want {
+			t.Errorf("%d lines: height %v, want %v", tc.lines, got, tc.want)
+		}
+	}
+}
