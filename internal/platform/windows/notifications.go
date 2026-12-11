@@ -705,13 +705,12 @@ func (w *window) attachToastHandlers(toast *comObject, appID, launch string, pos
 		_, action, press := parseToastActivationArgs(press)
 		if toastPresses.first(press, time.Now()) && e != nil {
 			e.Dispatch(toastActivationEvent(appID, action, func(key string) string { return toastUserInput(args, key) }))
+			if action == "" {
+				e.Dispatch(driver.Event{Kind: driver.EventReopen})
+			}
 		}
 		post(func() {
 			toasts.shown.finish(appID, entry)
-			if action == "" && w != nil && !w.destroying && w.hwnd != 0 {
-				showWindow.Call(w.hwnd, swRestore)
-				setForegroundWindow.Call(w.hwnd)
-			}
 		})
 	})
 	pressed.agile = true
