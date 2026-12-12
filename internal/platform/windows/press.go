@@ -38,7 +38,7 @@ func (w *window) pressDown(at driver.Point) {
 	if root == nil {
 		return
 	}
-	v := hit(root, at, func(v *view) bool {
+	v := viewAt(root, at, func(v *view) bool {
 		m := v.events
 		return m.Has(driver.EventPress) || m.Has(driver.EventLongPress) || m.Has(driver.EventPressDown) || m.Has(driver.EventPressUp)
 	})

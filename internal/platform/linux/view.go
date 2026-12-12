@@ -276,7 +276,7 @@ func (v *view) ScrollbarContains(local driver.Point) bool {
 }
 
 func (v *view) PointerModal() bool {
-	return v.kind == driver.KindModal || v.props.BeyondWindow || v.events.Has(driver.EventPressOutside)
+	return v.kind == driver.KindModal
 }
 
 func (v *view) PointerReach(p driver.Point) (local driver.Point, self, children bool) {
@@ -315,10 +315,17 @@ func viewsAt(v *view, p driver.Point, match func(*view) bool, out []*view) ([]*v
 	return viewtree.ViewsAt(v, p, match, out)
 }
 
+func viewAt(v *view, p driver.Point, match func(*view) bool) *view {
+	return viewtree.ViewAt(v, p, match)
+}
+
 // movePointer follows the pointer to surface point at, with modifiers
 // state.
 func (w *window) movePointer(at driver.Point, state uint32) {
 	w.lastPointer, w.pointerIn, w.pointerState = at, true, state
+	if w.barDrag != nil {
+		return
+	}
 	w.captionMotion(at)
 	w.hoverViews()
 	w.updatePointerCursor()
@@ -598,7 +605,7 @@ func (w *window) pressTarget(at driver.Point) *view {
 	if root == nil {
 		return nil
 	}
-	return hit(root, at, func(v *view) bool {
+	return viewAt(root, at, func(v *view) bool {
 		return v.events.Has(driver.EventPress) || v.kind == driver.KindInput || v.kind == driver.KindWeb
 	})
 }
@@ -628,17 +635,56 @@ func (w *window) pressOn(v *view, at driver.Point) {
 	w.engine.Dispatch(ev)
 }
 
-// pressOutside reports a press at p to each view that asks for presses
-// outside it and does not contain the point.
-func (w *window) pressOutside(at driver.Point) {
-	for _, v := range w.views {
-		if v == nil || !v.events.Has(driver.EventPressOutside) {
-			continue
-		}
-		if _, shown := w.surfaceBounds(v); shown && !(driver.Bounds{Size: v.frame.Size}).Contains(v.surfacePoint(at)) {
-			w.engine.Dispatch(driver.Event{Kind: driver.EventPressOutside, ID: v.id, Point: at})
+// pressOutsideHit reports whether a press at at falls outside overlay v (so v
+// should hear EventPressOutside) and whether v absorbs that press (it does not
+// absorb presses on its own anchor, which handles its own toggle click).
+func (w *window) pressOutsideHit(v *view, at driver.Point) (notify, consume bool) {
+	if v == nil || v.deleted || !v.events.Has(driver.EventPressOutside) {
+		return false, false
+	}
+	for p := v; p != nil; p = p.parent {
+		if p.style.Hidden {
+			return false, false
 		}
 	}
+	if _, shown := w.surfaceBounds(v); !shown {
+		return false, false
+	}
+	if (driver.Bounds{Size: v.frame.Size}).Contains(v.surfacePoint(at)) {
+		return false, false
+	}
+	anchor := v.props.OverlayAnchor
+	onAnchor := anchor.Size.Width > 0 && anchor.Size.Height > 0 && anchor.Contains(at)
+	return true, !onAnchor
+}
+
+// pressOutsideConsumes reports whether an open overlay will absorb a primary
+// press at at via EventPressOutside.
+func (w *window) pressOutsideConsumes(at driver.Point) bool {
+	for _, v := range w.views {
+		if _, consume := w.pressOutsideHit(v, at); consume {
+			return true
+		}
+	}
+	return false
+}
+
+// pressOutside reports a press at at to each view that asks for presses
+// outside it and does not contain the point, returning whether any overlay
+// absorbed the press.
+func (w *window) pressOutside(at driver.Point) bool {
+	consumed := false
+	for _, v := range w.views {
+		notify, consume := w.pressOutsideHit(v, at)
+		if !notify {
+			continue
+		}
+		if consume {
+			consumed = true
+		}
+		w.engine.Dispatch(driver.Event{Kind: driver.EventPressOutside, ID: v.id, Point: at})
+	}
+	return consumed
 }
 
 // contextMenu reports a secondary click at p to the view under it that
@@ -648,7 +694,7 @@ func (w *window) contextMenu(at driver.Point) {
 	if root == nil {
 		return
 	}
-	if v := hit(root, at, func(v *view) bool { return v.events.Has(driver.EventContextMenu) }); v != nil {
+	if v := viewAt(root, at, func(v *view) bool { return v.events.Has(driver.EventContextMenu) }); v != nil {
 		w.engine.Dispatch(driver.Event{Kind: driver.EventContextMenu, ID: v.id,
 			Point: v.surfacePoint(at), Page: at, Modifiers: w.down.Modifiers})
 	}

@@ -71,6 +71,18 @@ func ViewsAt[V Node[V]](v V, p driver.Point, match func(V) bool, out []V) ([]V, 
 	return out, self
 }
 
+// ViewAt returns the innermost matching view along the frontmost pointer path
+// at p. Unlike Hit, an unmatched frontmost view that takes the pointer stops
+// the search instead of letting events punch through to siblings behind it.
+func ViewAt[V Node[V]](v V, p driver.Point, match func(V) bool) V {
+	under, _ := ViewsAt(v, p, match, nil)
+	if len(under) == 0 {
+		var none V
+		return none
+	}
+	return under[len(under)-1]
+}
+
 // BarAt returns the innermost reachable scrollbar and the point in its view's
 // coordinates. If there is no scrollbar at the point, it returns p unchanged.
 func BarAt[V Node[V]](v V, p driver.Point) (V, driver.Point) {

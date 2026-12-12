@@ -502,6 +502,10 @@ func hit(v *view, p driver.Point, match func(*view) bool) *view {
 	return viewtree.Hit(v, p, match)
 }
 
+func viewAt(v *view, p driver.Point, match func(*view) bool) *view {
+	return viewtree.ViewAt(v, p, match)
+}
+
 func (v *view) PointerVisibility() (hidden, transparent bool) {
 	return v.style.Hidden, v.style.Opacity <= 0
 }
@@ -511,7 +515,7 @@ func (v *view) PointerChildren(local driver.Point) (driver.Point, []*view) {
 }
 
 func (v *view) PointerModal() bool {
-	return v.kind == driver.KindModal || v.props.BeyondWindow || v.events.Has(driver.EventPressOutside)
+	return v.kind == driver.KindModal
 }
 
 func (v *view) ScrollbarContains(local driver.Point) bool {
@@ -549,7 +553,7 @@ func (w *window) pressTarget(at driver.Point) *view {
 	if root == nil {
 		return nil
 	}
-	return hit(root, at, func(v *view) bool { return v.events.Has(driver.EventPress) || v.kind == driver.KindInput })
+	return viewAt(root, at, func(v *view) bool { return v.events.Has(driver.EventPress) || v.kind == driver.KindInput })
 }
 
 // pressOn reports a click at at on v, its press target, with the
@@ -584,7 +588,7 @@ func (w *window) contextMenu(at driver.Point) {
 	if root == nil {
 		return
 	}
-	if v := hit(root, at, func(v *view) bool { return v.events.Has(driver.EventContextMenu) }); v != nil {
+	if v := viewAt(root, at, func(v *view) bool { return v.events.Has(driver.EventContextMenu) }); v != nil {
 		w.engine.Dispatch(driver.Event{Kind: driver.EventContextMenu, ID: v.id,
 			Point: v.surfacePoint(at), Page: at, Modifiers: modifiers()})
 	}

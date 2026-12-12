@@ -2242,8 +2242,8 @@ func TestOverlayPopupBlocksClickThroughAndFindsPopupInput(t *testing.T) {
 	root.children = []*view{behindBtn, popup}
 
 	// Unmatched click on padding inside the overlay popup must not click through to behindBtn.
-	if got := hit(root, driver.Point{X: 100, Y: 150}, func(v *view) bool { return v.events.Has(driver.EventPress) }); got != nil {
-		t.Fatalf("hit on overlay popup padding leaked through to %v, want nil", got.id)
+	if got := viewAt(root, driver.Point{X: 100, Y: 150}, func(v *view) bool { return v.events.Has(driver.EventPress) }); got != nil {
+		t.Fatalf("viewAt on overlay popup padding leaked through to %v, want nil", got.id)
 	}
 
 	// Click on the KindInput inside the popup identifies that field for focusing.
@@ -2257,8 +2257,8 @@ func TestOverlayPopupBlocksClickThroughAndFindsPopupInput(t *testing.T) {
 	}
 
 	// Click outside the popup still reaches behindBtn.
-	if got := hit(root, driver.Point{X: 30, Y: 30}, func(v *view) bool { return v.events.Has(driver.EventPress) }); got != behindBtn {
-		t.Fatalf("hit outside popup = %v, want behindBtn (%d)", got, behindBtn.id)
+	if got := viewAt(root, driver.Point{X: 30, Y: 30}, func(v *view) bool { return v.events.Has(driver.EventPress) }); got != behindBtn {
+		t.Fatalf("viewAt outside popup = %v, want behindBtn (%d)", got, behindBtn.id)
 	}
 }
 
@@ -2315,6 +2315,222 @@ func TestImageStillOptionReloadsAndDecodesFirstFrame(t *testing.T) {
 	w.setImage(v, &driver.ImageConfig{Source: pxSrc, Still: false})
 	if w.setImage(v, &driver.ImageConfig{Source: pxSrc, Still: true}) {
 		t.Fatal("toggling Still on pixel source unexpectedly triggered reload")
+	}
+}
+
+func TestPressOutsideConsumesPrimaryClickDown(t *testing.T) {
+	var events []driver.Event
+	eng := engine.Start(noopPlatform{}, func(*core.Scope) core.Node { return core.View{} }, engine.Options{
+		Event: func(_ uint32, ev driver.Event) { events = append(events, ev) },
+	})
+	t.Cleanup(eng.Close)
+
+	visible := driver.ViewStyle{Opacity: 1}
+	root := &view{
+		id: 1, kind: driver.KindView, style: visible,
+		frame: driver.Bounds{Size: driver.Size{Width: 400, Height: 400}},
+	}
+	target := &view{
+		id: 2, kind: driver.KindView, parent: root, style: visible,
+		events: 1<<driver.EventPress | 1<<driver.EventPressDown | 1<<driver.EventMouseDown | 1<<driver.EventContextMenu,
+		frame:  driver.Bounds{Origin: driver.Point{X: 10, Y: 10}, Size: driver.Size{Width: 100, Height: 40}},
+	}
+	anchorBtn := &view{
+		id: 3, kind: driver.KindView, parent: root, style: visible,
+		events: 1<<driver.EventPress | 1<<driver.EventPressDown,
+		frame:  driver.Bounds{Origin: driver.Point{X: 10, Y: 80}, Size: driver.Size{Width: 80, Height: 30}},
+	}
+	popup := &view{
+		id: 4, kind: driver.KindView, parent: root, style: visible,
+		events: 1 << driver.EventPressOutside,
+		frame:  driver.Bounds{Origin: driver.Point{X: 200, Y: 200}, Size: driver.Size{Width: 120, Height: 120}},
+	}
+	root.children = []*view{target, anchorBtn, popup}
+
+	w := &window{
+		engine:   eng,
+		root:     root.id,
+		views:    []*view{nil, root, target, anchorBtn, popup},
+		animator: driver.NewAnimator(func(driver.Event) {}),
+		ticking:  true,
+	}
+
+	// 1. Primary click outside an unanchored popup (e.g. context menu) is absorbed by pressOutside.
+	outsidePt := driver.Point{X: 50, Y: 25}
+	if !w.pressOutsideConsumes(outsidePt) {
+		t.Fatal("pressOutsideConsumes(outsidePt) = false, want true")
+	}
+	w.pointerDown(outsidePt, 1, 0, 0, 1)
+	w.pointerUp(outsidePt)
+	var sawOutsideOnly bool
+	for _, ev := range events {
+		if ev.Kind == driver.EventInputModality {
+			continue
+		}
+		if ev.Kind == driver.EventPressOutside && ev.ID == popup.id {
+			sawOutsideOnly = true
+			continue
+		}
+		t.Fatalf("unexpected event %+v leaked past pressOutside", ev)
+	}
+	if !sawOutsideOnly {
+		t.Fatalf("events = %+v, want EventPressOutside on popup", events)
+	}
+
+	// 2. Right click outside dismisses the popup and still opens the new context menu.
+	events = nil
+	w.pointerDown(outsidePt, 3, 0, 0, 1)
+	var sawOutside, sawContext bool
+	for _, ev := range events {
+		if ev.Kind == driver.EventPressOutside && ev.ID == popup.id {
+			sawOutside = true
+		}
+		if ev.Kind == driver.EventContextMenu && ev.ID == target.id {
+			sawContext = true
+		}
+	}
+	if !sawOutside || !sawContext {
+		t.Fatalf("right click outside events = %+v, want both EventPressOutside and EventContextMenu", events)
+	}
+
+	// 3. Clicking the popup's own anchor button is not absorbed, so the button can toggle it closed.
+	events = nil
+	popup.props.OverlayAnchor = anchorBtn.frame
+	anchorPt := driver.Point{X: 30, Y: 95}
+	if w.pressOutsideConsumes(anchorPt) {
+		t.Fatal("pressOutsideConsumes(anchorPt) = true, want false on OverlayAnchor")
+	}
+	w.pointerDown(anchorPt, 1, 0, 0, 1)
+	w.pointerUp(anchorPt)
+	var sawAnchorPress bool
+	for _, ev := range events {
+		if ev.Kind == driver.EventPress && ev.ID == anchorBtn.id {
+			sawAnchorPress = true
+		}
+	}
+	if !sawAnchorPress {
+		t.Fatalf("anchor click events = %+v, want EventPress on anchorBtn", events)
+	}
+}
+
+func TestScrollbarDragSuppressesHoverAndMouseMove(t *testing.T) {
+	prevDraw := gtkWidgetQueueDraw
+	gtkWidgetQueueDraw = func(uintptr) {}
+	t.Cleanup(func() { gtkWidgetQueueDraw = prevDraw })
+
+	var events []driver.Event
+	eng := engine.Start(noopPlatform{}, func(*core.Scope) core.Node { return core.View{} }, engine.Options{
+		Event: func(_ uint32, ev driver.Event) { events = append(events, ev) },
+	})
+	t.Cleanup(eng.Close)
+
+	visible := driver.ViewStyle{Opacity: 1}
+	scroll := &view{
+		id: 1, kind: driver.KindScroll, style: visible,
+		frame: driver.Bounds{Size: driver.Size{Width: 300, Height: 200}},
+		size:  driver.Size{Width: 300, Height: 1000},
+	}
+	row1 := &view{
+		id: 2, kind: driver.KindView, parent: scroll, style: visible,
+		events: 1<<driver.EventMouseEnter | 1<<driver.EventMouseLeave | 1<<driver.EventMouseMove,
+		frame:  driver.Bounds{Origin: driver.Point{X: 0, Y: 0}, Size: driver.Size{Width: 300, Height: 80}},
+	}
+	row2 := &view{
+		id: 3, kind: driver.KindView, parent: scroll, style: visible,
+		events: 1<<driver.EventMouseEnter | 1<<driver.EventMouseLeave | 1<<driver.EventMouseMove,
+		frame:  driver.Bounds{Origin: driver.Point{X: 0, Y: 80}, Size: driver.Size{Width: 300, Height: 80}},
+	}
+	scroll.children = []*view{row1, row2}
+
+	w := &window{
+		engine:   eng,
+		root:     scroll.id,
+		views:    []*view{nil, scroll, row1, row2},
+		animator: driver.NewAnimator(func(driver.Event) {}),
+		ticking:  true,
+	}
+
+	// Hover row1 first.
+	w.movePointer(driver.Point{X: 100, Y: 40}, 0)
+	events = nil
+
+	// Press the scrollbar on the right edge and drag across row2.
+	barPt := driver.Point{X: 295, Y: 20}
+	if bar, _ := barAt(scroll, barPt); bar != scroll {
+		t.Fatalf("barAt(%+v) = %v, want scroll", barPt, bar)
+	}
+	if !w.pressBar(barPt) {
+		t.Fatal("pressBar(barPt) = false, want true")
+	}
+	events = nil
+
+	w.movePointer(driver.Point{X: 100, Y: 120}, gdkButton1)
+	for _, ev := range events {
+		if ev.Kind == driver.EventMouseEnter || ev.Kind == driver.EventMouseLeave || ev.Kind == driver.EventMouseMove {
+			t.Fatalf("unexpected pointer event %+v during scrollbar drag", ev)
+		}
+	}
+}
+
+func TestFrontmostSiblingAbsorbsMouseDownAndPress(t *testing.T) {
+	prevSettings, prevDraw := gtkSettingsGetDefault, gtkWidgetQueueDraw
+	gtkSettingsGetDefault = func() uintptr { return 0 }
+	gtkWidgetQueueDraw = func(uintptr) {}
+	t.Cleanup(func() {
+		gtkSettingsGetDefault = prevSettings
+		gtkWidgetQueueDraw = prevDraw
+	})
+
+	var events []driver.Event
+	eng := engine.Start(noopPlatform{}, func(*core.Scope) core.Node { return core.View{} }, engine.Options{
+		Event: func(_ uint32, ev driver.Event) { events = append(events, ev) },
+	})
+	t.Cleanup(eng.Close)
+
+	visible := driver.ViewStyle{Opacity: 1}
+	root := &view{
+		id: 1, kind: driver.KindView, style: visible,
+		frame: driver.Bounds{Size: driver.Size{Width: 400, Height: 400}},
+	}
+	behindRow := &view{
+		id: 2, kind: driver.KindView, parent: root, style: visible,
+		events: 1<<driver.EventMouseDown | 1<<driver.EventPressDown | 1<<driver.EventPress | 1<<driver.EventContextMenu,
+		frame:  driver.Bounds{Origin: driver.Point{X: 0, Y: 0}, Size: driver.Size{Width: 400, Height: 100}},
+	}
+	// Custom scrollbar sibling (like base.Scrollbar) sits above the scroll content
+	// with EventTouch (Responder) and no EventMouseDown or EventPress.
+	customScrollbar := &view{
+		id: 3, kind: driver.KindView, parent: root, style: visible,
+		events: 1 << driver.EventTouch,
+		frame:  driver.Bounds{Origin: driver.Point{X: 384, Y: 0}, Size: driver.Size{Width: 16, Height: 400}},
+	}
+	root.children = []*view{behindRow, customScrollbar}
+
+	w := &window{
+		engine:   eng,
+		root:     root.id,
+		views:    []*view{nil, root, behindRow, customScrollbar},
+		animator: driver.NewAnimator(func(driver.Event) {}),
+		ticking:  true,
+	}
+
+	barPt := driver.Point{X: 392, Y: 40}
+	if w.mouseButtonDown(driver.MouseButtonLeft, barPt, driver.Modifiers{}) {
+		t.Fatal("mouseButtonDown on custom scrollbar leaked to behindRow")
+	}
+	w.pointerDown(barPt, 1, 0, 0, 1)
+	w.pointerUp(barPt)
+	for _, ev := range events {
+		if ev.ID == behindRow.id {
+			t.Fatalf("unexpected event %+v leaked through customScrollbar to behindRow", ev)
+		}
+	}
+
+	// Clicking directly on behindRow (away from customScrollbar) still reaches behindRow.
+	events = nil
+	rowPt := driver.Point{X: 100, Y: 40}
+	if !w.mouseButtonDown(driver.MouseButtonLeft, rowPt, driver.Modifiers{}) {
+		t.Fatal("mouseButtonDown directly on behindRow returned false, want true")
 	}
 }
 

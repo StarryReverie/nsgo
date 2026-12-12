@@ -1932,7 +1932,7 @@ func (w *window) countClicks(lParam uintptr) int {
 	c := &w.clicks
 	var target *view
 	if root := w.view(w.root); root != nil {
-		target = hit(root, w.point(p.X, p.Y), func(v *view) bool {
+		target = viewAt(root, w.point(p.X, p.Y), func(v *view) bool {
 			return v.field != nil || v.kind == driver.KindInput || v.events.Has(driver.EventPress) || v.events.Has(driver.EventLongPress) || v.events.Has(driver.EventPressDown) || v.events.Has(driver.EventPressUp)
 		})
 	}

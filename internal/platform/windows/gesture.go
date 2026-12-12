@@ -134,7 +134,7 @@ func (w *window) gestureView(p driver.Point, kind driver.EventKind) *view {
 	if root == nil {
 		return nil
 	}
-	return hit(root, p, func(v *view) bool { return v.events.Has(kind) })
+	return viewAt(root, p, func(v *view) bool { return v.events.Has(kind) })
 }
 
 // panDown starts following a drag at p, if a view there follows pans or drags files out.
@@ -144,7 +144,7 @@ func (w *window) panDown(p driver.Point, pointer driver.PointerKind) {
 	if root == nil {
 		return
 	}
-	v := hit(root, p, func(v *view) bool { return v.events.Has(driver.EventPan) || v.dragsFiles() })
+	v := viewAt(root, p, func(v *view) bool { return v.events.Has(driver.EventPan) || v.dragsFiles() })
 	if v == nil {
 		return
 	}

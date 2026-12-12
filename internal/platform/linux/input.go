@@ -161,7 +161,7 @@ func popupInputTarget(popup *view, at driver.Point) *view {
 	if popup == nil {
 		return nil
 	}
-	target := hit(popup, at, func(v *view) bool {
+	target := viewAt(popup, at, func(v *view) bool {
 		return v.kind == driver.KindInput || v.events.Has(driver.EventPress) ||
 			v.events.Has(driver.EventLongPress) || v.events.Has(driver.EventPressDown) ||
 			v.events.Has(driver.EventPressUp)
@@ -175,7 +175,7 @@ func popupInputTarget(popup *view, at driver.Point) *view {
 // onEntry reports whether surface point at is on the field v, the topmost field there.
 func (w *window) onEntry(v *view, at driver.Point) bool {
 	root := w.view(w.root)
-	return root != nil && hit(root, at, func(v *view) bool { return v.kind == driver.KindInput }) == v
+	return root != nil && viewAt(root, at, func(v *view) bool { return v.kind == driver.KindInput }) == v
 }
 
 // pointerDown follows a press of button at surface point at, the clicks'
@@ -211,7 +211,7 @@ func (w *window) pointerDownAt(at driver.Point, button uint32, device uintptr, s
 		root := w.view(w.root)
 		var target *view
 		if root != nil {
-			target = hit(root, at, func(v *view) bool {
+			target = viewAt(root, at, func(v *view) bool {
 				return v.kind == driver.KindInput || v.events.Has(driver.EventPress) || v.events.Has(driver.EventLongPress) || v.events.Has(driver.EventPressDown) || v.events.Has(driver.EventPressUp)
 			})
 		}
@@ -242,15 +242,24 @@ func (w *window) pointerDownAt(at driver.Point, button uint32, device uintptr, s
 	if f := w.focusedEntry(); (f != nil && !w.onEntry(f, at) || w.focusedWeb() != nil) && !w.keepsFocusOnPress(at) {
 		w.focusEntry(nil)
 	}
-	w.pressOutside(at)
+	outsideConsumed := w.pressOutside(at)
 	if braked {
 		w.cancelTouches()
 		w.pressConsumed = true
 		w.panning = nil
 		return
 	}
-	if button == 1 && w.pressBar(at) {
+	if button == 1 && outsideConsumed {
+		w.cancelTouches()
 		w.pressConsumed = true
+		w.pressFrom = nil
+		w.panning = nil
+		return
+	}
+	if button == 1 && w.pressBar(at) {
+		w.cancelTouches()
+		w.pressConsumed = true
+		w.pressFrom = nil
 		w.panning = nil
 		return
 	}
@@ -290,7 +299,7 @@ func (w *window) keepsFocusOnPress(at driver.Point) bool {
 	if root == nil {
 		return false
 	}
-	v := hit(root, at, func(v *view) bool {
+	v := viewAt(root, at, func(v *view) bool {
 		m := v.events
 		return v.kind == driver.KindInput || v.kind == driver.KindWeb ||
 			m.Has(driver.EventPress) || m.Has(driver.EventLongPress) || m.Has(driver.EventPressDown) || m.Has(driver.EventPressUp)
@@ -305,7 +314,7 @@ func (w *window) pressEdge(kind driver.EventKind, at driver.Point) {
 	if root == nil {
 		return
 	}
-	v := hit(root, at, func(v *view) bool {
+	v := viewAt(root, at, func(v *view) bool {
 		m := v.events
 		return m.Has(driver.EventPress) || m.Has(driver.EventLongPress) || m.Has(driver.EventPressDown) || m.Has(driver.EventPressUp)
 	})
@@ -476,6 +485,9 @@ func dragEndCallback(gesture uintptr, offsetX, offsetY float64, data uintptr) {
 	}
 	if w != nil && w.barDrag != nil {
 		w.releaseBar()
+		w.pointerState &^= gdkButton1
+		w.hoverViews()
+		w.updatePointerCursor()
 		w.hoverBars(w.lastPointer)
 		gtkWidgetQueueDraw(w.surface)
 		return
@@ -925,7 +937,7 @@ func (w *window) hitEvent(p driver.Point, kind driver.EventKind) *view {
 	if root == nil {
 		return nil
 	}
-	return hit(root, p, func(v *view) bool { return v.events.Has(kind) })
+	return viewAt(root, p, func(v *view) bool { return v.events.Has(kind) })
 }
 
 func panPointerKind(touch bool, device uintptr) driver.PointerKind {
@@ -945,7 +957,7 @@ func (w *window) panDown(p driver.Point, pointer driver.PointerKind) {
 	if root == nil {
 		return
 	}
-	v := hit(root, p, func(v *view) bool { return v.events.Has(driver.EventPan) || v.dragsFiles() || v.dragsValue() })
+	v := viewAt(root, p, func(v *view) bool { return v.events.Has(driver.EventPan) || v.dragsFiles() || v.dragsValue() })
 	if v == nil {
 		return
 	}
@@ -1207,11 +1219,11 @@ func (w *window) beginWindowDrag(button uint32, device uintptr, at driver.Point)
 	if root == nil || button != 1 {
 		return false
 	}
-	drag := hit(root, at, func(v *view) bool { return v.props.WindowDrag != driver.WindowDragInherit })
+	drag := viewAt(root, at, func(v *view) bool { return v.props.WindowDrag != driver.WindowDragInherit })
 	if drag == nil || drag.props.WindowDrag != driver.WindowDragOn {
 		return false
 	}
-	if control := hit(root, at, func(v *view) bool {
+	if control := viewAt(root, at, func(v *view) bool {
 		return v.events.Has(driver.EventPress) || v.events.Has(driver.EventPan) || v.dragsFiles() || v.dragsValue() || v.kind == driver.KindInput || v.kind == driver.KindWeb
 	}); control != nil && control != drag && descendant(control, drag) {
 		return false
@@ -1490,7 +1502,7 @@ func (w *window) mouseButtonDown(btn driver.MouseButton, at driver.Point, mods d
 	root := w.view(w.root)
 	var v *view
 	if root != nil {
-		v = hit(root, at, func(v *view) bool { return v.events.Has(driver.EventMouseDown) })
+		v = viewAt(root, at, func(v *view) bool { return v.events.Has(driver.EventMouseDown) })
 	}
 	if v == nil && !w.heldMouse {
 		return false
@@ -1549,7 +1561,7 @@ func (w *window) mouseButtonUp(btn driver.MouseButton, at driver.Point, mods dri
 		return
 	}
 	if root := w.view(w.root); root != nil {
-		if v := hit(root, at, func(v *view) bool { return v.events.Has(driver.EventMouseDown) }); v != nil {
+		if v := viewAt(root, at, func(v *view) bool { return v.events.Has(driver.EventMouseDown) }); v != nil {
 			w.engine.Dispatch(driver.Event{
 				Kind:      driver.EventMouseUp,
 				ID:        v.id,
@@ -1888,7 +1900,17 @@ func (w *window) shieldEvent(event uintptr, fromPopup bool) bool {
 						}
 					}
 				}
-				if !native {
+				absorbed := native
+				if !absorbed && btn == driver.MouseButtonLeft {
+					if w.pressOutsideConsumes(at) {
+						absorbed = true
+					} else if root := w.view(w.root); root != nil {
+						if bar, _ := barAt(root, at); bar != nil {
+							absorbed = true
+						}
+					}
+				}
+				if !absorbed {
 					w.mouseButtonDown(btn, at, mods)
 				}
 			} else {
