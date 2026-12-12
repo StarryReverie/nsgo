@@ -59,7 +59,7 @@ if err := store.SetItem("tab", "library"); err != nil {
 ```
 
 - Reads follow changes. `SetItem` fails above the quota, 5 MiB by default.
-- `cx.DataDir()` and `cx.CacheDir()` hold larger files; `cx.LogsDir()` holds logs.
+- `cx.DataDir()` and `cx.CacheDir()` hold larger files; `cx.LogsDir()` holds logs; `cx.ConfigDir()` holds settings, in `$XDG_CONFIG_HOME` on Linux and the data directory elsewhere.
 - On the web, storage is `localStorage`; set [`web.storage: indexeddb`](web.md#web-storage) for more.
 - Storage is not encrypted: keep tokens in [secrets](#secrets).
 

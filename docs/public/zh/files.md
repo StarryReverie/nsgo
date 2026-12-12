@@ -59,7 +59,7 @@ if err := store.SetItem("tab", "library"); err != nil {
 ```
 
 - 读取会跟随变化。超过配额（默认 5 MiB）时 `SetItem` 失败。
-- `cx.DataDir()` 和 `cx.CacheDir()` 存放较大的文件；`cx.LogsDir()` 存放日志。
+- `cx.DataDir()` 和 `cx.CacheDir()` 存放较大的文件；`cx.LogsDir()` 存放日志；`cx.ConfigDir()` 存放设置，在 Linux 上位于 `$XDG_CONFIG_HOME`，在其他平台上即数据目录。
 - 在 Web 上存储使用 `localStorage`；设置 [`web.storage: indexeddb`](web.md#web-存储) 可以存更多。
 - 存储不加密：令牌请放进[机密](#机密)。
 

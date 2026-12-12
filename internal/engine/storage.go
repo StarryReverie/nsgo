@@ -308,10 +308,32 @@ func writeFile(path string, data []byte) error {
 }
 
 // SetDirs sets the app's directories and keeps its storage in a file in
-// data, unless data is "".
+// data, unless data is "". Its configuration directory is data until the
+// platform sets ConfigDir (AppConfigDir).
 func (o *Options) SetDirs(data, cache, logs string) {
-	o.DataDir, o.CacheDir, o.LogsDir = data, cache, logs
+	o.DataDir, o.CacheDir, o.LogsDir, o.ConfigDir = data, cache, logs, data
 	if data != "" {
 		o.Storage = OpenFileStorage(data)
 	}
+}
+
+// AppConfigDir returns app id's configuration directory: XDG_CONFIG_HOME, else ~/.config, with a directory named by id on Linux and other XDG systems, ignoring a relative path as AppDirs does, and data, the app's data directory, on the platforms that keep no configuration apart from data, macOS, iOS, Windows, Android and the web among them.
+func AppConfigDir(id, data string) string {
+	return appConfigDir(runtime.GOOS, id, data, os.Getenv)
+}
+
+func appConfigDir(goos, id, data string, env func(string) string) string {
+	switch goos {
+	case "android", "js", "darwin", "ios", "windows", "wasip1":
+		return data
+	}
+	config := absolute(env("XDG_CONFIG_HOME"))
+	if config == "" {
+		home := absolute(env("HOME"))
+		if home == "" {
+			return ""
+		}
+		config = filepath.Join(home, ".config")
+	}
+	return filepath.Join(config, appDirName(id))
 }

@@ -135,6 +135,7 @@ func Run(app engine.App, o Options) error {
 		DataDir:     data,
 		CacheDir:    cache,
 		LogsDir:     logs,
+		ConfigDir:   engine.AppConfigDir(o.ID, data),
 		UserDir:     engine.SystemUserDir(knownfolder.Path),
 	}, interrupts)
 }

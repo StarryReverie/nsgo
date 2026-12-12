@@ -269,6 +269,14 @@ func (o observed) answerScan(it driver.MountItem) {
 // App builds the root's content once.
 type App = func(cx *core.Scope) core.Node
 
+// Host, Tokens and WindowOptions are core's, for backends.
+type (
+	WindowOptions = core.WindowOptions
+	Host          = core.Host
+	HostCall      = core.HostCall
+	Tokens        = core.Tokens
+)
+
 // Options configure an engine.
 type Options struct {
 	// CheckCommits enables full-layout diagnostics for this engine only. In a test or development build it also checks that only the engine's goroutine touches its graph, and it re-panics an internal fault after the fault's cleanup, so a test fails rather than only reporting it.
@@ -307,6 +315,8 @@ type Options struct {
 	ReadAssetProgress func(context.Context, string, func(loaded, total int64)) ([]byte, error)
 	// DataDir, CacheDir and LogsDir are the app's directories, made when the engine starts; "" where the target has none.
 	DataDir, CacheDir, LogsDir string
+	// ConfigDir is the app's configuration directory, made when the engine starts: AppConfigDir on Linux, DataDir elsewhere.
+	ConfigDir string
 	// UserDir answers core.Scope.UserDir; nil where the target has no folders of the user's. Desktops pass SystemUserDir.
 	UserDir func(core.StandardDir) string
 	// Appearance is the appearance the app starts in, forced as
@@ -360,14 +370,6 @@ type Options struct {
 	// Queue configures message queue batching and backpressure observability.
 	Queue QueueOptions
 }
-
-// Host, Tokens and WindowOptions are core's, for backends.
-type (
-	WindowOptions = core.WindowOptions
-	Host          = core.Host
-	HostCall      = core.HostCall
-	Tokens        = core.Tokens
-)
 
 // NewHost returns a new channel to an embedding host (core.NewHost).
 func NewHost() *Host { return core.NewHost() }
@@ -599,6 +601,7 @@ func Start(p Platform, app App, opts Options) *Engine {
 	if dir := opts.Host.DataDir; dir != "" && opts.Observe == nil {
 		opts.DataDir = dir
 		opts.LogsDir = filepath.Join(dir, "logs")
+		opts.ConfigDir = dir
 		opts.Storage = OpenFileStorage(dir)
 	}
 	e.raw = opts.Environment
@@ -768,7 +771,7 @@ func (e *Engine) run(p Platform, app App, opts Options, tokens Tokens) {
 	if opts.Thread != nil {
 		opts.Thread()
 	}
-	for _, dir := range []string{opts.DataDir, opts.CacheDir, opts.LogsDir} {
+	for _, dir := range []string{opts.DataDir, opts.CacheDir, opts.LogsDir, opts.ConfigDir} {
 		if dir == "" {
 			continue
 		}
@@ -910,6 +913,7 @@ func (e *Engine) run(p Platform, app App, opts Options, tokens Tokens) {
 		PlatformMain:      opts.PlatformMain,
 		HotKeys:           opts.HotKeys,
 		Tray:              opts.Tray,
+		ConfigDir:         opts.ConfigDir,
 		Updater: core.UpdaterState{Managed: core.UpdaterManaged(opts.Updater.Managed), Store: opts.Updater.Store,
 			NativePreferences: opts.Updater.NativePreferences, AutomaticChecks: opts.Updater.AutomaticChecks,
 			AutomaticDownloads: opts.Updater.AutomaticDownloads, Channel: opts.Updater.Channel, Available: opts.Updater.Available, Notes: opts.Updater.Notes,

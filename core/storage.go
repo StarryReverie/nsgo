@@ -590,3 +590,6 @@ func (cx *Scope) CacheDir() string { return cx.rt.cacheDir }
 
 // LogsDir returns the directory for the app's log files, where the platform's tools look for them: ~/Library/Logs/<id> on macOS, %LOCALAPPDATA%\<id>\Logs on Windows (inside CacheDir, so an app that empties its cache must spare Logs), $XDG_STATE_HOME/<id> on Linux (~/.local/state by default), and logs in DataDir on Android, iOS and watchOS. A host's data directory and nsgotest move it with DataDir. It is "" on the web, which has none. Standalone release builds keep crash reports under crashes in this directory.
 func (cx *Scope) LogsDir() string { return cx.rt.logsDir }
+
+// ConfigDir returns the directory for the app's settings, which the user may keep or share apart from its data: $XDG_CONFIG_HOME/<id> on Linux (~/.config by default), following the XDG Base Directory specification, and DataDir on the platforms that keep no settings apart from data, macOS, iOS, Windows and Android among them. A host's data directory and nsgotest move it with DataDir. It is "" on the web, which has none.
+func (cx *Scope) ConfigDir() string { return cx.rt.configDir }

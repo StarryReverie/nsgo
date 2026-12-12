@@ -663,6 +663,7 @@ func (w *window) startEngine(app engine.App, opts Options, size driver.Size) {
 			TitleBar: opts.TitleBar, TitleBarHeight: opts.TitleBarHeight}
 	}
 	eopts.SetDirs(engine.AppDirs(opts.ID))
+	eopts.ConfigDir = engine.AppConfigDir(opts.ID, eopts.DataDir)
 	eopts.UserDir = engine.SystemUserDir(nil)
 	if opts.test != nil {
 		eopts.UseTest(opts.test.options, &opts.test.pin)

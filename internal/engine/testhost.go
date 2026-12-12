@@ -72,7 +72,7 @@ func (o *Options) UseTest(t testhost.Options, pin *TestPin) {
 	dir, err := os.MkdirTemp("", "nsgo-test-")
 	if err == nil {
 		o.TestTempDir = dir
-		o.DataDir, o.CacheDir, o.LogsDir = dir+"/data", dir+"/cache", dir+"/logs"
+		o.DataDir, o.CacheDir, o.LogsDir, o.ConfigDir = dir+"/data", dir+"/cache", dir+"/logs", dir+"/config"
 		if t.Cleanup != nil {
 			// Registered before engine.Start adds its own close cleanup so
 			// LIFO cleanup runs removal after the engine exits, and still
@@ -81,7 +81,7 @@ func (o *Options) UseTest(t testhost.Options, pin *TestPin) {
 		}
 	} else {
 		o.TestTempDir = ""
-		o.DataDir, o.CacheDir, o.LogsDir = "", "", ""
+		o.DataDir, o.CacheDir, o.LogsDir, o.ConfigDir = "", "", "", ""
 	}
 	// Nor are the user's folders.
 	dirs := t.UserDirs

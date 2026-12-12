@@ -162,11 +162,16 @@ func TestEngineMakesAppDirs(t *testing.T) {
 	root := t.TempDir()
 	opts := Options{Size: driver.Size{Width: 100, Height: 100}}
 	opts.SetDirs(filepath.Join(root, "data"), filepath.Join(root, "cache"), filepath.Join(root, "logs"))
-	var data, logs string
+	if opts.ConfigDir != opts.DataDir {
+		t.Fatalf("SetDirs left ConfigDir %q, want the data directory", opts.ConfigDir)
+	}
+	opts.ConfigDir = filepath.Join(root, "config")
+	var data, logs, config string
 	r := &recorder{mounted: make(chan struct{}, 8)}
 	e := Start(r, func(cx *core.Scope) core.Node {
 		data = cx.DataDir()
 		logs = cx.LogsDir()
+		config = cx.ConfigDir()
 		return core.View{}
 	}, opts)
 	<-r.mounted
@@ -177,24 +182,28 @@ func TestEngineMakesAppDirs(t *testing.T) {
 	if logs != opts.LogsDir {
 		t.Fatalf("LogsDir = %q", logs)
 	}
-	for _, d := range []string{opts.DataDir, opts.CacheDir, opts.LogsDir} {
+	if config != opts.ConfigDir {
+		t.Fatalf("ConfigDir = %q", config)
+	}
+	for _, d := range []string{opts.DataDir, opts.CacheDir, opts.LogsDir, opts.ConfigDir} {
 		if fi, err := os.Stat(d); err != nil || !fi.IsDir() {
 			t.Fatalf("%s: %v", d, err)
 		}
 	}
 }
 
-// A host's data directory (nsgo.DataDir, an embedding's) moves the logs with the data, so an embedded app writes nothing in the system's directories for its ID.
+// A host's data directory (nsgo.DataDir, an embedding's) moves the logs and settings with the data, so an embedded app writes nothing in the system's directories for its ID.
 func TestHostDataDirMovesLogs(t *testing.T) {
 	root := t.TempDir()
 	opts := Options{Size: driver.Size{Width: 100, Height: 100}}
 	opts.SetDirs(filepath.Join(root, "system", "data"), filepath.Join(root, "system", "cache"), filepath.Join(root, "system", "logs"))
+	opts.ConfigDir = filepath.Join(root, "system", "config")
 	host := filepath.Join(root, "host")
 	opts.Host.DataDir = host
-	var data, logs string
+	var data, logs, config string
 	r := &recorder{mounted: make(chan struct{}, 8)}
 	e := Start(r, func(cx *core.Scope) core.Node {
-		data, logs = cx.DataDir(), cx.LogsDir()
+		data, logs, config = cx.DataDir(), cx.LogsDir(), cx.ConfigDir()
 		return core.View{}
 	}, opts)
 	<-r.mounted
@@ -202,10 +211,13 @@ func TestHostDataDirMovesLogs(t *testing.T) {
 	if want := filepath.Join(host, "logs"); data != host || logs != want {
 		t.Fatalf("DataDir, LogsDir = %q, %q; want %q, %q", data, logs, host, want)
 	}
+	if config != host {
+		t.Fatalf("ConfigDir = %q, want %q", config, host)
+	}
 	if fi, err := os.Stat(logs); err != nil || !fi.IsDir() {
 		t.Fatalf("%s: %v", logs, err)
 	}
-	for _, d := range []string{"data", "logs"} {
+	for _, d := range []string{"data", "logs", "config"} {
 		if _, err := os.Stat(filepath.Join(root, "system", d)); !os.IsNotExist(err) {
 			t.Fatalf("the system's %s directory was made: %v", d, err)
 		}
@@ -672,4 +684,30 @@ func fiMode(fi os.FileInfo) string {
 		return "<nil>"
 	}
 	return fmt.Sprintf("%#o", fi.Mode().Perm())
+}
+
+// The configuration directory is XDG_CONFIG_HOME's, else ~/.config's, on Linux, ignoring a relative path, and the data directory where the platform keeps no settings apart from data.
+func TestAppConfigDir(t *testing.T) {
+	for _, c := range []struct {
+		goos string
+		env  map[string]string
+		want string
+	}{
+		{"linux", map[string]string{"HOME": "/h"}, "/h/.config/dev.app"},
+		{"linux", map[string]string{"HOME": "/h", "XDG_CONFIG_HOME": "/c"}, "/c/dev.app"},
+		{"linux", map[string]string{"HOME": "/h", "XDG_CONFIG_HOME": "c"}, "/h/.config/dev.app"},
+		{"freebsd", map[string]string{"HOME": "/h"}, "/h/.config/dev.app"},
+		{"linux", map[string]string{"HOME": "h"}, ""},
+		{"darwin", map[string]string{"HOME": "/h", "XDG_CONFIG_HOME": "/c"}, "/data"},
+		{"windows", map[string]string{"XDG_CONFIG_HOME": "/c"}, "/data"},
+		{"android", nil, "/data"},
+		{"ios", nil, "/data"},
+	} {
+		if got := appConfigDir(c.goos, "dev.app", "/data", func(k string) string { return c.env[k] }); got != filepath.FromSlash(c.want) && got != c.want {
+			t.Errorf("%s %v: %q, want %q", c.goos, c.env, got, c.want)
+		}
+	}
+	if got := appConfigDir("linux", "../x", "/data", func(k string) string { return map[string]string{"HOME": "/h"}[k] }); got != filepath.FromSlash("/h/.config/default") {
+		t.Errorf("an ID naming no directory: %q", got)
+	}
 }

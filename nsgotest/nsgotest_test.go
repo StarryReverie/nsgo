@@ -466,14 +466,14 @@ func TestWallTimeAppliesToTheClockOption(t *testing.T) {
 	}
 }
 
-// The app's directories are the test's own, made before the app starts, so a test never writes to the user's data, cache or logs; in a browser they are empty, as the web backend's are.
+// The app's directories are the test's own, made before the app starts, so a test never writes to the user's data, cache, logs or settings; in a browser they are empty, as the web backend's are.
 func TestAppDirectoriesAreTemporary(t *testing.T) {
 	if Target() == "web" {
 		t.Skip("the web has no app directories")
 	}
 	var dirs []string
 	Start(t, func(cx *core.Scope) core.Node {
-		dirs = []string{cx.DataDir(), cx.CacheDir(), cx.LogsDir()}
+		dirs = []string{cx.DataDir(), cx.CacheDir(), cx.LogsDir(), cx.ConfigDir()}
 		return core.View{}
 	})
 	if runtime.GOOS == "js" {
