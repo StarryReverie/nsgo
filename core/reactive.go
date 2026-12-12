@@ -457,10 +457,11 @@ type runtime struct {
 	menuOrder uint64
 	// overlay is the overlay over other apps opened last (OpenOverlay).
 	overlay *Window
-	// shutdown says when the app ends; main is its main window, ownMain the one SetMainView opened to show mainView, and mainFrame the frame SetMainWindowFrame gave it.
+	// shutdown says when the app ends; main is its main window, ownMain the one SetMainView opened to show mainView, and mainFrame the frame SetMainWindowFrame gave it, and mainMaximized whether SetMainWindowMaximized opens it maximized, nil leaving Run's.
 	shutdown      ShutdownMode
 	main, ownMain *Window
 	mainFrame     WindowFrame
+	mainMaximized *bool
 	mainView      *Signal[func(cx *Scope) Node]
 	// rootView is what the first tree mounted, which a platform's further scenes show when the app set no main view (openScene).
 	rootView        func(cx *Scope) Node

@@ -2047,3 +2047,37 @@ func TestTrayViewDarkFollowsBarNotAppAppearance(t *testing.T) {
 		t.Fatalf("expected reactive updates: trayDark=%v winDark=%v", trayDark, winDark)
 	}
 }
+
+// The main window SetMainView opens takes the maximized state the app function read from its storage, over Run's either way, and Run's without one.
+func TestMainWindowOpensMaximizedAsTheAppFunctionSets(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		run, set *bool
+		want     bool
+	}{
+		{"set", nil, new(true), true},
+		{"unset over Run's", new(true), new(false), false},
+		{"Run's", new(true), nil, true},
+		{"none", nil, nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			main := WindowOptions{Width: 400, Height: 300}
+			if tc.run != nil {
+				main.Maximized = *tc.run
+			}
+			w := newWindowsWith(t, main, func(app *Scope) {
+				if tc.set != nil {
+					app.SetMainWindowMaximized(*tc.set)
+				}
+				app.SetMainView(func(cx *Scope) Node { return View{} })
+			})
+			opened := w.take(0, driver.ItemOpenSurface)
+			if len(opened) != 1 {
+				t.Fatalf("opened %d surfaces, want the main window", len(opened))
+			}
+			if s := opened[0].Surface(); !s.Main || s.Maximized != tc.want {
+				t.Fatalf("the main window opened with Maximized %v, want %v", s.Maximized, tc.want)
+			}
+		})
+	}
+}

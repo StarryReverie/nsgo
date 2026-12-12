@@ -27,7 +27,7 @@ func App(app *core.Scope) {
 - `desktop.SetWindowConstraints` limits the size and turns off resizing, minimizing or maximizing.
 - `desktop.SetWindowFrame` moves and sizes the current window; `Window.SetFrame` moves and sizes any open window handle from another scope, and `desktop.Frame` or `Window.Frame` reads it. Wayland places windows itself, so check `desktop.CanPlaceWindows` inside a window or `desktop.Capabilities(cx).Place` before opening one.
 - `Window.Scope` returns an open window's surface scope, `Window.Mount` mounts, replaces or unmounts its content from any scope while sharing the same reactive graph, `Window.OnClose` runs when the window closes, and `Window.Visible` tracks visibility across `Show`, `Hide`, `Focus`, blur and `Close`.
-- `desktop.SetMaximized` maximizes; `nsgo.WindowMaximized()` opens the main window that way.
+- `desktop.SetMaximized` maximizes; `nsgo.WindowMaximized()` opens the main window that way, and `desktop.SetMainWindowMaximized` does from the app function, before `nsgo.SetMainView`, with a state the app saved.
 - `desktop.SetWindowLevel` floats a window above others; `desktop.SetWindowWorkspaces` keeps it on every workspace, as for a timer.
 - `WindowOptions.Parent` makes a child window that closes with its parent.
 - `desktop.Capabilities` reports from startup—including in the app scope and tray scopes before any window opens—what windows and panels opened in this session support (`Place`, `Level`, `Transparent`, `ExcludeFromCapture`, `SkipTaskbar`, `Workspaces` and `DockPanels`), so tray apps can hide options a session such as Wayland cannot fulfill.

@@ -26,7 +26,7 @@ func App(app *core.Scope) {
 
 - `desktop.SetWindowConstraints` 限制尺寸，并可禁止调整大小、最小化或最大化。
 - `desktop.SetWindowFrame` 移动和调整窗口；`desktop.Frame` 读取它。Wayland 自己放置窗口，请检查 `desktop.CanPlaceWindows`。
-- `desktop.SetMaximized` 最大化；`nsgo.WindowMaximized()` 让主窗口以最大化打开。
+- `desktop.SetMaximized` 最大化；`nsgo.WindowMaximized()` 让主窗口以最大化打开；`desktop.SetMainWindowMaximized` 则在应用函数中、`nsgo.SetMainView` 之前，按应用保存的状态这样做。
 - `desktop.SetWindowLevel` 让窗口浮在其他窗口之上；`desktop.SetWindowWorkspaces` 让它出现在每个工作区，比如计时器。
 - `WindowOptions.Parent` 创建随父窗口关闭的子窗口。
 

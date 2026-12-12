@@ -130,6 +130,15 @@ func SetMainWindow(cx *core.Scope, w *Window) { cx.SetMainWindow(w) }
 // It takes the frame desktop.Frame reports and opens the window there as desktop.WindowOptions.Frame does: macOS and Windows at its position and size, keeping one whose top edge no screen shows in reach, and Linux at its size, placed as it maps under X11, where Frame reports a position, and where the compositor puts it under Wayland. A frame without a size leaves the window at Run's. It also applies when SetMainView opens the main window again after it closed; a window already open moves with SetWindowFrame. On macOS, while nsgo dev runs, the frame the dev tool keeps for the main window wins. Root views, phones and the web ignore it.
 func SetMainWindowFrame(cx *core.Scope, f WindowFrame) { cx.SetMainWindowFrame(f) }
 
+// SetMainWindowMaximized opens the main window nsgo.SetMainView opens maximized, zoomed on macOS, when on is true, as nsgo.WindowMaximized does, and at its size when false, so an app restores the state it keeps in its storage, which Run's options cannot read, without the window showing at its size first. Call it in the app's function before SetMainView, with SetMainWindowFrame for the size restoring gives back:
+//
+//	desktop.SetMainWindowFrame(app, frame)
+//	desktop.SetMainWindowMaximized(app, maximized)
+//	nsgo.SetMainView(app, view)
+//
+// It also applies when SetMainView opens the main window again after it closed; a window already open changes with SetMaximized. Root views, phones and the web ignore it.
+func SetMainWindowMaximized(cx *core.Scope, on bool) { cx.SetMainWindowMaximized(on) }
+
 // MainWindow returns the app's main window, including a root view's main window, or nil if none is open.
 func MainWindow(cx *core.Scope) *Window { return cx.MainWindow() }
 

@@ -826,12 +826,18 @@ func (cx *Scope) SetMainView(view func(cx *Scope) Node) {
 	if f := rt.mainFrame; f.Width > 0 && f.Height > 0 {
 		opts.Width, opts.Height, opts.Frame = f.Width, f.Height, f
 	}
+	if m := rt.mainMaximized; m != nil {
+		opts.Maximized = *m
+	}
 	rt.ownMain = rt.mainOwner().openWindow(opts, rt.showMainView, true)
 	rt.main = rt.ownMain
 }
 
 // SetMainWindowFrame is the core's part of desktop.SetMainWindowFrame, which apps use: the main window SetMainView opens from then on opens at f, as at nsgo.WindowFrame's, and a frame without a size gives Run's back.
 func (cx *Scope) SetMainWindowFrame(f WindowFrame) { cx.rt.mainFrame = f }
+
+// SetMainWindowMaximized is the core's part of desktop.SetMainWindowMaximized, which apps use: the main window SetMainView opens from then on opens maximized when on is true, and at its size when false, whatever Run's nsgo.WindowMaximized says.
+func (cx *Scope) SetMainWindowMaximized(on bool) { cx.rt.mainMaximized = &on }
 
 func (rt *runtime) mainViewSignal() *Signal[func(cx *Scope) Node] {
 	if rt.mainView == nil {
