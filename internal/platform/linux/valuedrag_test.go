@@ -123,7 +123,7 @@ func TestDragValueBlocksWindowDragAndSelection(t *testing.T) {
 	if w.beginWindowDrag(1, 0, at) {
 		t.Fatal("beginWindowDrag should not take press on DragValue view")
 	}
-	if area := w.areaAt(at); area != nil {
+	if area, _ := w.areaAt(at); area != nil {
 		t.Fatalf("areaAt = %v, want nil over DragValue view", area)
 	}
 	if label.selects() {
@@ -131,7 +131,7 @@ func TestDragValueBlocksWindowDragAndSelection(t *testing.T) {
 	}
 
 	tab.props.Disabled = true
-	if area := w.areaAt(at); area != root {
+	if area, _ := w.areaAt(at); area != root {
 		t.Fatalf("areaAt with disabled DragValue = %v, want root", area)
 	}
 	if !label.selects() {

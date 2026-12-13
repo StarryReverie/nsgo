@@ -4,6 +4,7 @@
 package textselect
 
 import (
+	"math"
 	"slices"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -29,13 +30,64 @@ type Selection struct {
 	Texts    []Text
 	Model    driver.SelectionModel
 	Dragging bool
-	Told     driver.Bounds
-	ToldText string
+	// OnLink says the press that started the selection is on a text's
+	// link: the press goes on to the link until the drag passes
+	// LinkPressSlop, as on macOS.
+	OnLink    bool
+	pressedAt driver.Point
+	Told      driver.Bounds
+	ToldText  string
 	// ToldRanges are the per-text ranges the area last reported: a
 	// selection whose text and extent stay, such as the same words on
 	// another text, still reports anew.
 	ToldRanges []driver.SelectedRange
 	toldFocus  driver.SelectedCaret
+}
+
+// LinkPressSlop is how far a press on a link may move, in points, and
+// still press it rather than select.
+const LinkPressSlop = 10
+
+// Press starts the selection's drag at p, on a link if onLink.
+func (s *Selection) Press(p driver.Point, clicks int, extend, onLink bool) {
+	s.Model.Press(s, p, clicks, extend)
+	s.Dragging, s.OnLink, s.pressedAt = true, onLink, p
+}
+
+// Drag reports whether a drag to p selects. A drag from a link selects
+// once it passes LinkPressSlop; endsPress reports that moment, when the
+// link's press is no press.
+func (s *Selection) Drag(p driver.Point) (selects, endsPress bool) {
+	if !s.Dragging {
+		return false, false
+	}
+	if s.OnLink {
+		if math.Hypot(float64(p.X-s.pressedAt.X), float64(p.Y-s.pressedAt.Y)) <= LinkPressSlop {
+			return false, false
+		}
+		s.OnLink, endsPress = false, true
+	}
+	s.Model.Drag(s, p)
+	return true, endsPress
+}
+
+// Release ends the selection's drag and reports whether it took the
+// release: a press on a link that never dragged goes on to the link.
+func (s *Selection) Release() bool {
+	took := s.Dragging && !s.OnLink
+	s.Dragging, s.OnLink = false, false
+	return took
+}
+
+// LinkText reports whether a text with spans takes presses for its
+// links, which still let a press select.
+func LinkText(spans []driver.TextSpan) bool {
+	for _, sp := range spans {
+		if sp.Link && !sp.Hidden {
+			return true
+		}
+	}
+	return false
 }
 
 // Tell returns the event reporting the selection's text, per-text ranges and extent to its area, the extent at origin in the coordinates of its texts' boxes; false when none changed, as the extent stays while the selection moves within one text. A cleared selection reports none.

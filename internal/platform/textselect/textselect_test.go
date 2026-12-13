@@ -125,3 +125,29 @@ func TestAreaAtRespectsKeepsAroundSelectableText(t *testing.T) {
 		})
 	}
 }
+
+// TestLinkPressSelectsOnlyPastTheSlop holds a press on a link to pressing it when it does not drag past LinkPressSlop, and to selecting instead once it does.
+func TestLinkPressSelectsOnlyPastTheSlop(t *testing.T) {
+	const content = "see https://a.b now"
+	s := &Selection{Area: 1, Texts: []Text{{ID: 2, Content: content, Box: driver.Bounds{Size: driver.Size{Width: 190, Height: 20}}, Layout: monospace(len(content))}}}
+	s.Press(driver.Point{X: 60, Y: 10}, 1, false, true)
+	if selects, ends := s.Drag(driver.Point{X: 65, Y: 10}); selects || ends {
+		t.Fatalf("drag within the slop = %v, %v", selects, ends)
+	}
+	if !s.OnLink || s.Release() {
+		t.Fatal("a release short of the slop did not go on to the link")
+	}
+	s.Press(driver.Point{X: 0, Y: 10}, 1, false, true)
+	if selects, ends := s.Drag(driver.Point{X: 30, Y: 10}); !selects || !ends {
+		t.Fatalf("drag past the slop = %v, %v", selects, ends)
+	}
+	if selects, ends := s.Drag(driver.Point{X: 190, Y: 10}); !selects || ends {
+		t.Fatalf("drag on = %v, %v", selects, ends)
+	}
+	if got := s.Model.Text(s); got != content {
+		t.Fatalf("selected %q", got)
+	}
+	if !s.Release() {
+		t.Fatal("the release of a drag that selected went on to the link")
+	}
+}

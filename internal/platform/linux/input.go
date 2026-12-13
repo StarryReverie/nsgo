@@ -263,10 +263,15 @@ func (w *window) pointerDownAt(at driver.Point, button uint32, device uintptr, s
 		w.pressedDown = true
 		w.pressEdge(driver.EventPressDown, at)
 	}
-	if button == 1 && !touch && w.selectPress(at, w.down.Modifiers, clicks) {
-		w.pressConsumed = true
-		w.panning = nil
-		return
+	if button == 1 && !touch {
+		if took, onLink := w.selectPress(at, w.down.Modifiers, clicks); took || onLink {
+			w.pressConsumed = took
+			w.panning = nil
+			if onLink {
+				w.startLongPress(at)
+			}
+			return
+		}
 	}
 	if w.beginWindowDrag(button, device, at) {
 		w.pressConsumed = true

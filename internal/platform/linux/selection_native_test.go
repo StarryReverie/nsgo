@@ -3,6 +3,7 @@
 package linux
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -71,6 +72,60 @@ func TestSelectionAreaSelectsAcrossTexts(t *testing.T) {
 			t.Errorf("Ctrl+A selected %q", got)
 		}
 	})
+}
+
+// TestLinkTextSelects holds a text with a link in a selection area to
+// pressing the link on a click, and to selecting, without pressing it,
+// on a drag that starts on the link.
+func TestLinkTextSelects(t *testing.T) {
+	if testing.Short() {
+		t.Skip("opens a window")
+	}
+	title := "nsgo-select-link"
+	app := func(cx *core.Scope) core.Node {
+		presses := core.NewSignal(cx, 0)
+		cx.Effect(func() { cx.SetTitle(fmt.Sprintf("%s|%d", title, presses.Get())) })
+		return core.View{Selectable: true, Style: core.Style{Width: driver.Pt(320), Height: driver.Pt(200), Padding: driver.All(10),
+			Background: driver.RGB(0xffffff)}, Children: []core.Node{
+			core.Text{Spans: []core.Span{
+				{Content: "link", OnPress: func(core.PressEvent) { presses.Update(func(n int) int { return n + 1 }) }},
+				{Content: " and more text"},
+			}, Style: core.Style{FontSize: 16}},
+		}}
+	}
+	w := startTestWindow(t, app, Options{Title: title, Width: 320, Height: 200})
+	waitForTitle(t, w, title+"|0")
+	var at driver.Point
+	var width driver.Points
+	w.onLoop(t, func() {
+		for _, v := range w.views {
+			if v != nil && v.kind == driver.KindText && v.plain == "link and more text" {
+				b, _ := w.surfaceBounds(v)
+				at = driver.Point{X: b.Origin.X + 1, Y: b.Origin.Y + b.Size.Height/2}
+				width = b.Size.Width
+			}
+		}
+		if width == 0 {
+			t.Error("no text")
+			return
+		}
+		w.pointerDown(at, 1, 0, 0, 1)
+		w.pointerUp(at)
+	})
+	waitForTitle(t, w, title+"|1")
+	w.onLoop(t, func() {
+		w.pointerDown(at, 1, 0, 0, 1)
+		dragUpdateCallback(0, float64(width), 0, w.handle)
+		w.pointerUp(driver.Point{X: at.X + width, Y: at.Y})
+		if got := w.selecting.Model.Text(w.selecting); got != "link and more text" {
+			t.Errorf("the drag selected %q", got)
+		}
+		w.pointerDown(at, 1, 0, 0, 1)
+		w.pointerUp(at)
+	})
+	// The click after the drag presses the link once more: a press the
+	// drag made would show as 3.
+	waitForTitle(t, w, title+"|2")
 }
 
 // TestModalSlidesIn mounts a modal and checks its first frame, midpoint and resting frame on the GTK thread, before its timer can advance.

@@ -3648,7 +3648,7 @@ func wndProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintptr {
 			w.selecting = nil
 		}
 		if lParam != hwnd && w.textSelection != nil {
-			w.textSelection.Dragging = false
+			w.textSelection.Release()
 			w.selectionAutoScroll = nil
 		}
 		if lParam != hwnd {
