@@ -43,6 +43,10 @@ type gfx struct {
 	// released lazily by canvasshade.go so apps without canvas shaders link none of it.
 	canvasShade        any
 	releaseCanvasShade func()
+	// animatedImages tracks image slots holding per-frame bitmap caches
+	// (image_animation.go), released with the device.
+	animatedImages  map[*imageSlot]struct{}
+	animationBytes int
 }
 
 var (
@@ -136,6 +140,11 @@ func newGfx() (*gfx, error) {
 }
 
 func (g *gfx) release() {
+	for slot := range g.animatedImages {
+		slot.releaseAnimationBitmaps()
+	}
+	g.animatedImages = nil
+	g.animationBytes = 0
 	if g.emojiAtlas != nil {
 		g.emojiAtlas.release()
 		g.emojiAtlas = nil

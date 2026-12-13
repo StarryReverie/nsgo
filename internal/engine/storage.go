@@ -327,9 +327,9 @@ func appConfigDir(goos, id, data string, env func(string) string) string {
 	case "android", "js", "darwin", "ios", "windows", "wasip1":
 		return data
 	}
-	config := absolute(env("XDG_CONFIG_HOME"))
+	config := absolutePOSIX(env("XDG_CONFIG_HOME"))
 	if config == "" {
-		home := absolute(env("HOME"))
+		home := absolutePOSIX(env("HOME"))
 		if home == "" {
 			return ""
 		}
