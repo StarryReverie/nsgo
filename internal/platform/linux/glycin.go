@@ -68,7 +68,7 @@ var (
 	nativeBytesOnce    sync.Once
 	glycinOnce         sync.Once
 	glycinMimes        map[string]bool
-	glycinOff         string // why glycin is not used, for NativeRuntime
+	glycinOff          string // why glycin is not used, for NativeRuntime
 	glycinNoMoreFrame  uint32 // the quark of GlyLoaderError
 )
 
@@ -272,8 +272,15 @@ func glycinDecodeLoader(loader uintptr, r decodeRequest) (pic *picture, err erro
 	if w <= 0 || h <= 0 {
 		return nil, errors.New("glycin: image has no pixels")
 	}
+	if r.maxPixels > 0 && int64(w) > r.maxPixels/int64(h) {
+		return nil, driver.ErrImageTooLarge
+	}
 	tw, th := r.decodeSize(w, h)
-	if int64(tw)*int64(th) > imagedecode.MaxBitmapPixels {
+	maxOut := int64(imagedecode.MaxBitmapPixels)
+	if r.maxPixels > maxOut {
+		maxOut = r.maxPixels
+	}
+	if int64(tw) > maxOut/int64(th) {
 		return nil, fmt.Errorf("%w: %d×%d pixels", imagedecode.ErrTooLarge, tw, th)
 	}
 	req := glyFrameRequestNew()
@@ -440,13 +447,14 @@ func glycinSizeLoader(loader uintptr) (driver.Size, error) {
 // decode it no larger than the view shows it, as Apple's backend asks
 // ImageIO for a thumbnail.
 type decodeRequest struct {
-	mode    driver.ResizeMode
-	view    driver.Size // the view's size in points; zero for all pixels
-	ratio   float64     // the screen's pixels per point
-	natural driver.Size // the size the source declares, or zero
-	density float64     // the source's pixels per point by its "@2x"
-	limit   int         // the longest side to decode at; 0 for none
-	still   bool        // decode the first frame only
+	mode      driver.ResizeMode
+	view      driver.Size // the view's size in points; zero for all pixels
+	ratio     float64     // the screen's pixels per point
+	natural   driver.Size // the size the source declares, or zero
+	density   float64     // the source's pixels per point by its "@2x"
+	limit     int         // the longest side to decode at; 0 for none
+	still     bool        // decode the first frame only
+	maxPixels int64       // source pixel budget, before scaling; 0 for none
 }
 
 // decodeSize returns the size to decode a w×h bitmap at so it stays

@@ -446,18 +446,9 @@ func decodeFile(ctx context.Context, lf imageload.LocalFile, r request, progress
 }
 
 func decodeImageSource(src uintptr, r request) (decoded, error) {
-	props := cgImageSourceCopyProperties(src, 0, 0)
-	if props == 0 {
-		return decoded{}, errors.New("apple: unsupported image data")
-	}
-	w, h := number(props, keyWidth), number(props, keyHeight)
-	// EXIF orientations 5 to 8 turn the image a quarter.
-	if number(props, keyTurn) >= 5 {
-		w, h = h, w
-	}
-	Release(props)
-	if !(w > 0 && h > 0) || math.IsInf(w, 0) || math.IsInf(h, 0) {
-		return decoded{}, errors.New("apple: image has no pixels")
+	w, h, err := imageSourceDimensions(src)
+	if err != nil {
+		return decoded{}, err
 	}
 	m := r.maxPixels(w, h)
 	if m == 0 {
@@ -470,14 +461,7 @@ func decodeImageSource(src uintptr, r request) (decoded, error) {
 			return decoded{}, err
 		}
 	}
-	keys := []uintptr{keyAlways, keyUpright, keyDecodeNow}
-	values := []uintptr{cfTrue, cfTrue, cfTrue}
-	if m > 0 {
-		n := float64Number(m)
-		defer Release(n)
-		keys, values = append(keys, keyMax), append(values, n)
-	}
-	opts := dictionary(keys, values)
+	opts := thumbnailOptions(m)
 	defer Release(opts)
 	img := cgImageSourceCreateThumbnail(src, 0, opts)
 	if img == 0 {
@@ -613,7 +597,11 @@ func DecodeStillRGBA(data []byte, cover int, scale float32) (*StillRGBA, error) 
 		return nil, errors.New("apple: cannot decode the image")
 	}
 	defer Release(d.image)
-	w, h := int(cgImageGetWidth(d.image)), int(cgImageGetHeight(d.image))
+	return copyStillRGBA(d.image)
+}
+
+func copyStillRGBA(img uintptr) (*StillRGBA, error) {
+	w, h := int(cgImageGetWidth(img)), int(cgImageGetHeight(img))
 	if w <= 0 || h <= 0 {
 		return nil, errors.New("apple: image has no pixels")
 	}
@@ -624,7 +612,7 @@ func DecodeStillRGBA(data []byte, cover int, scale float32) (*StillRGBA, error) 
 		return nil, errors.New("apple: cannot allocate RGBA bitmap")
 	}
 	defer Release(ctx)
-	cgContextDrawImage(ctx, Rect(0, 0, float64(w), float64(h)), d.image)
+	cgContextDrawImage(ctx, Rect(0, 0, float64(w), float64(h)), img)
 	ptr := cgBitmapContextGetData(ctx)
 	pix := make([]byte, w*h*4)
 	copy(pix, unsafe.Slice((*byte)(*(*unsafe.Pointer)(unsafe.Pointer(&ptr))), w*h*4))
@@ -813,19 +801,36 @@ func cgImageSize(data []byte) (driver.Size, error) {
 }
 
 func cgImageSourceSize(src uintptr) (driver.Size, error) {
+	w, h, err := imageSourceDimensions(src)
+	return driver.Size{Width: driver.Points(w), Height: driver.Points(h)}, err
+}
+
+func imageSourceDimensions(src uintptr) (float64, float64, error) {
 	props := cgImageSourceCopyProperties(src, 0, 0)
 	if props == 0 {
-		return driver.Size{}, errors.New("apple: unsupported image data")
+		return 0, 0, errors.New("apple: unsupported image data")
 	}
-	defer Release(props)
 	w, h := number(props, keyWidth), number(props, keyHeight)
+	// EXIF orientations 5 to 8 turn the image a quarter.
 	if number(props, keyTurn) >= 5 {
 		w, h = h, w
 	}
-	if w <= 0 || h <= 0 {
-		return driver.Size{}, errors.New("apple: image has no pixels")
+	Release(props)
+	if !(w > 0 && h > 0) || math.IsInf(w, 0) || math.IsInf(h, 0) {
+		return 0, 0, errors.New("apple: image has no pixels")
 	}
-	return driver.Size{Width: driver.Points(w), Height: driver.Points(h)}, nil
+	return w, h, nil
+}
+
+func thumbnailOptions(m float64) uintptr {
+	keys := []uintptr{keyAlways, keyUpright, keyDecodeNow}
+	values := []uintptr{cfTrue, cfTrue, cfTrue}
+	if m > 0 {
+		n := float64Number(m)
+		defer Release(n)
+		keys, values = append(keys, keyMax), append(values, n)
+	}
+	return dictionary(keys, values)
 }
 
 func number(dict, key uintptr) float64 {

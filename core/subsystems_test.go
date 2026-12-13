@@ -279,6 +279,7 @@ var coreFileSubsystem = map[string]coreSubsystem{
 	"haptics.go":            subServices,
 	"icon.go":               subServices,
 	"image.go":              subServices,
+	"imagedecode.go":        subServices,
 	"miniprogramapi.go":     subServices,
 	"miniprogramsignin.go":  subServices,
 	"native.go":             subServices,

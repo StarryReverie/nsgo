@@ -140,6 +140,7 @@ var serviceSymbols = map[string][]string{
 		"github.com/nsgo-dev/nsgo/internal/platform/apple.HandleSpeech",
 		"github.com/nsgo-dev/nsgo/internal/platform/apple.(*Sensors).Handle",
 		"github.com/nsgo-dev/nsgo/internal/platform/apple.generateVideoFrame",
+		"github.com/nsgo-dev/nsgo/internal/platform/apple.imageDecodeHost.ReadRaster",
 	},
 	"windows": {
 		"github.com/nsgo-dev/nsgo/internal/platform/windows.(*window).authSession",
@@ -154,6 +155,7 @@ var serviceSymbols = map[string][]string{
 		"github.com/nsgo-dev/nsgo/internal/platform/windows.(*window).speech",
 		"github.com/nsgo-dev/nsgo/internal/platform/windows.(*window).sensorLocation",
 		"github.com/nsgo-dev/nsgo/internal/platform/windows.decodeVideoFrame",
+		"github.com/nsgo-dev/nsgo/internal/platform/windows.imageDecodeHost.ReadRaster",
 	},
 	"linux": {
 		"github.com/nsgo-dev/nsgo/internal/platform/linux.(*window).authSession",
@@ -167,6 +169,7 @@ var serviceSymbols = map[string][]string{
 		"github.com/nsgo-dev/nsgo/internal/platform/linux.(*window).audioCommand",
 		"github.com/nsgo-dev/nsgo/internal/platform/linux.handleGeoClue",
 		"github.com/nsgo-dev/nsgo/internal/platform/linux.prerollVideoFrame",
+		"github.com/nsgo-dev/nsgo/internal/platform/linux.imageDecodeHost.ReadRaster",
 	},
 	"android": {
 		"github.com/nsgo-dev/nsgo/internal/platform/android.(*surface).withoutScans",
