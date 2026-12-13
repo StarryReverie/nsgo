@@ -431,18 +431,18 @@ func premultiplied(m image.Image) *image.RGBA {
 // swapRB turns RGBA pixels into BGRA ones, or back.
 func swapRB(pix []byte) { svgdecode.SwapRB(pix) }
 
-// frameDelay returns how long a frame of an animation shows, as browsers
+// FrameDelay returns how long a frame of an animation shows, as browsers
 // time them.
-func frameDelay(d time.Duration) time.Duration {
+func FrameDelay(d time.Duration) time.Duration {
 	if d <= 10*time.Millisecond {
 		return 100 * time.Millisecond
 	}
 	return d
 }
 
-// animationOutputSize returns the frame dimensions (outW, outH) that fit
+// AnimationOutputSize returns the frame dimensions (outW, outH) that fit
 // keep frames within MaxAnimationBytes while preserving aspect ratio.
-func animationOutputSize(w, h, keep int) (int, int) {
+func AnimationOutputSize(w, h, keep int) (int, int) {
 	if keep <= 1 || w <= 0 || h <= 0 {
 		return w, h
 	}

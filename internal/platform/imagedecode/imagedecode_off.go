@@ -69,6 +69,25 @@ type Frame struct {
 	Delay time.Duration
 }
 
+type WebPAnimation struct {
+	Width, Height int
+	Plays         int
+	Frames        [][]byte
+}
+
+type WebPFrame struct {
+	Data           []byte
+	Rect           image.Rectangle
+	Delay          time.Duration
+	Blend, Dispose bool
+}
+
+func ParseWebPAnimation([]byte, bool) (*WebPAnimation, error) { return nil, ErrFormat }
+func ParseWebPFrame([]byte) (WebPFrame, error)                { return WebPFrame{}, ErrFormat }
+func LimitGIF([]byte, bool) ([]byte, error)                   { return nil, ErrFormat }
+func FrameDelay(d time.Duration) time.Duration                { return d }
+func AnimationOutputSize(w, h, keep int) (int, int)           { return w, h }
+
 func Sniff([]byte) Format                                            { return Unknown }
 func Plays([]byte) int                                               { return 0 }
 func PlaysFile(string) int                                           { return 0 }

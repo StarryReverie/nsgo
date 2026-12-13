@@ -283,14 +283,14 @@ func TestGIFFrameLimits(t *testing.T) {
 }
 
 func TestAnimationOutputSize(t *testing.T) {
-	if w, h := animationOutputSize(2000, 2000, 1); w != 2000 || h != 2000 {
+	if w, h := AnimationOutputSize(2000, 2000, 1); w != 2000 || h != 2000 {
 		t.Fatalf("keep=1 got %dx%d, want 2000x2000", w, h)
 	}
-	if w, h := animationOutputSize(100, 50, 10); w != 100 || h != 50 {
+	if w, h := AnimationOutputSize(100, 50, 10); w != 100 || h != 50 {
 		t.Fatalf("under-budget got %dx%d, want 100x50", w, h)
 	}
 	// Extreme aspect ratio must converge quickly and stay within MaxAnimationBytes.
-	w, h := animationOutputSize(MaxPixels, 1, MaxFrames)
+	w, h := AnimationOutputSize(MaxPixels, 1, MaxFrames)
 	if w < 1 || h != 1 || int64(MaxFrames)*int64(w)*int64(h)*4 > MaxAnimationBytes {
 		t.Fatalf("extreme aspect ratio got %dx%d (bytes=%d > %d)", w, h, int64(MaxFrames)*int64(w)*int64(h)*4, MaxAnimationBytes)
 	}
@@ -930,13 +930,13 @@ func TestDecodeStillGIFAndWebP(t *testing.T) {
 		if !bytes.Equal(stillImg.Frames[0].Pix, anim.Frames[0].Pix) {
 			t.Fatal("still GIF pixels differ from animated frame 0")
 		}
-		// Verify limitGIF cuts the stream right after frame 0 so gif.DecodeAll never decodes later frames.
-		cut, err := limitGIF(raw, true)
+		// Verify LimitGIF cuts the stream right after frame 0 so gif.DecodeAll never decodes later frames.
+		cut, err := LimitGIF(raw, true)
 		if err != nil {
-			t.Fatalf("limitGIF(still): %v", err)
+			t.Fatalf("LimitGIF(still): %v", err)
 		}
 		if len(cut) >= len(raw) {
-			t.Fatalf("limitGIF(still) did not truncate multi-frame GIF: %d >= %d", len(cut), len(raw))
+			t.Fatalf("LimitGIF(still) did not truncate multi-frame GIF: %d >= %d", len(cut), len(raw))
 		}
 	})
 

@@ -62,6 +62,130 @@ func riff(chunks ...riffChunk) []byte {
 
 func le24(b []byte) int { return int(b[0]) | int(b[1])<<8 | int(b[2])<<16 }
 
+// WebPAnimation holds a WebP animation's canvas and its encoded ANMF chunks
+// within the decode limits.
+type WebPAnimation struct {
+	Width, Height int
+	Plays         int
+	Frames        [][]byte
+}
+
+// WebPFrame holds a validated static WebP picture and its animation placement.
+type WebPFrame struct {
+	Data           []byte
+	Rect           image.Rectangle
+	Delay          time.Duration
+	Blend, Dispose bool
+}
+
+// ParseWebPAnimation reads an animation's canvas and bounded frame list.
+// A static WebP returns nil. Frames borrow data.
+func ParseWebPAnimation(data []byte, stillOnly bool) (*WebPAnimation, error) {
+	if Sniff(data) != WebP {
+		return nil, ErrFormat
+	}
+	end := len(data)
+	if size := uint64(binary.LittleEndian.Uint32(data[4:])) + 8; size < uint64(end) {
+		end = int(max(size, 12))
+	}
+	if end < 12 {
+		return nil, errWebP
+	}
+	chunks := riffChunks(data[12:end])
+	if len(chunks) == 0 || chunks[0].id != "VP8X" || len(chunks[0].data) < 10 || chunks[0].data[0]&0x02 == 0 {
+		return nil, nil
+	}
+	header := chunks[0].data
+	w, h := 1+le24(header[4:]), 1+le24(header[7:])
+	if err := checkBitmap(w, h); err != nil {
+		return nil, err
+	}
+	if !stillOnly && int64(w)*int64(h) > MaxPixels {
+		return nil, fmt.Errorf("%w: a %d×%d animation", ErrTooLarge, w, h)
+	}
+	animation := &WebPAnimation{Width: w, Height: h}
+	limit := MaxFrames
+	if stillOnly {
+		limit = 1
+	}
+scan:
+	for _, chunk := range chunks[1:] {
+		switch chunk.id {
+		case "ANIM":
+			if !stillOnly && len(chunk.data) >= 6 {
+				animation.Plays = int(binary.LittleEndian.Uint16(chunk.data[4:]))
+			}
+		case "ANMF":
+			animation.Frames = append(animation.Frames, chunk.data)
+			if stillOnly {
+				break scan
+			}
+			if len(animation.Frames) == limit {
+				return animation, nil
+			}
+		}
+	}
+	if len(animation.Frames) == 0 {
+		return nil, fmt.Errorf("%w: an animation without frames", errWebP)
+	}
+	return animation, nil
+}
+
+// ParseWebPFrame validates an ANMF chunk and returns its picture as a still
+// WebP. Data borrows the chunk.
+func ParseWebPFrame(f []byte) (WebPFrame, error) {
+	if len(f) < 16 {
+		return WebPFrame{}, errWebP
+	}
+	x, y := 2*le24(f), 2*le24(f[3:])
+	w, h := 1+le24(f[6:]), 1+le24(f[9:])
+	delay := time.Duration(le24(f[12:])) * time.Millisecond
+	flags := f[15]
+	if int64(w)*int64(h) > MaxPixels {
+		return WebPFrame{}, ErrTooLarge
+	}
+	var alph, vp8, vp8l []byte
+	for _, c := range riffChunks(f[16:]) {
+		switch c.id {
+		case "ALPH":
+			alph = c.data
+		case "VP8 ":
+			vp8 = c.data
+		case "VP8L":
+			vp8l = c.data
+		}
+	}
+	var data []byte
+	switch {
+	case vp8l != nil:
+		data = riff(riffChunk{"VP8L", vp8l})
+	case vp8 != nil && alph != nil:
+		header := make([]byte, 10)
+		header[0] = 0x10 // alpha
+		header[4], header[5], header[6] = byte(w-1), byte((w-1)>>8), byte((w-1)>>16)
+		header[7], header[8], header[9] = byte(h-1), byte((h-1)>>8), byte((h-1)>>16)
+		data = riff(riffChunk{"VP8X", header}, riffChunk{"ALPH", alph}, riffChunk{"VP8 ", vp8})
+	case vp8 != nil:
+		data = riff(riffChunk{"VP8 ", vp8})
+	default:
+		return WebPFrame{}, fmt.Errorf("%w: a frame without a picture", errWebP)
+	}
+	cfg, err := webp.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return WebPFrame{}, err
+	}
+	if cfg.Width != w || cfg.Height != h {
+		return WebPFrame{}, fmt.Errorf("%w: a %d×%d frame holds a %d×%d picture", errWebP, w, h, cfg.Width, cfg.Height)
+	}
+	return WebPFrame{
+		Data:    data,
+		Rect:    image.Rect(x, y, x+w, y+h),
+		Delay:   delay,
+		Blend:   flags&0x02 == 0,
+		Dispose: flags&0x01 != 0,
+	}, nil
+}
+
 // decodeWebP decodes a still WebP with x/image/webp, or the frames of an
 // animated one composited on its canvas (or only frame 0 when stillOnly is set).
 // x/image/webp reads still images only, so each frame of an animation becomes
@@ -128,7 +252,7 @@ scan:
 	if stillOnly {
 		keep = min(len(frames), 1)
 	}
-	outW, outH := animationOutputSize(cw, ch, keep)
+	outW, outH := AnimationOutputSize(cw, ch, keep)
 	img.Width, img.Height = outW, outH
 	canvas := image.NewRGBA(image.Rect(0, 0, cw, ch))
 	var dispose image.Rectangle
@@ -148,7 +272,7 @@ scan:
 			op = draw.Src
 		}
 		draw.Draw(canvas, r, m, b.Min.Add(r.Min.Sub(image.Pt(x, y))), op)
-		img.Frames = append(img.Frames, Frame{Pix: snapshotFrame(canvas, outW, outH), Delay: frameDelay(delay)})
+		img.Frames = append(img.Frames, Frame{Pix: snapshotFrame(canvas, outW, outH), Delay: FrameDelay(delay)})
 		dispose = image.Rectangle{}
 		if flags&0x01 != 0 {
 			dispose = r

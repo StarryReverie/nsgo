@@ -18,7 +18,7 @@ import (
 // transparent canvas, each frame drawn over what the ones before left, then
 // disposed of as it asks.
 func decodeGIF(data []byte, still bool) (*Image, error) {
-	data, err := limitGIF(data, still)
+	data, err := LimitGIF(data, still)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +30,7 @@ func decodeGIF(data []byte, still bool) (*Image, error) {
 	if err := checkBitmap(w, h); err != nil {
 		return nil, err
 	}
-	outW, outH := animationOutputSize(w, h, len(g.Image))
+	outW, outH := AnimationOutputSize(w, h, len(g.Image))
 	canvas := image.NewRGBA(image.Rect(0, 0, w, h))
 	plays := gifPlays(g.LoopCount)
 	if still {
@@ -57,7 +57,7 @@ func decodeGIF(data []byte, still bool) (*Image, error) {
 		if i < len(g.Delay) {
 			delay = time.Duration(g.Delay[i]) * 10 * time.Millisecond
 		}
-		img.Frames = append(img.Frames, Frame{Pix: snapshotFrame(canvas, outW, outH), Delay: frameDelay(delay)})
+		img.Frames = append(img.Frames, Frame{Pix: snapshotFrame(canvas, outW, outH), Delay: FrameDelay(delay)})
 		switch disposal {
 		case gif.DisposalBackground:
 			// Browsers clear to transparent, not to the background color.
@@ -84,14 +84,14 @@ func gifPlays(loops int) int {
 	return loops + 1
 }
 
-// limitGIF validates a GIF's screen and frame dimensions before image/gif
+// LimitGIF validates a GIF's screen and frame dimensions before image/gif
 // allocates pixel buffers and cuts it after the frames decodeGIF keeps, since
 // image/gif decodes all frames at once: 1 when still is set, else MaxFrames or
 // fewer when the full-size canvases would exceed MaxAnimationBytes between them;
 // decodeGIF downscales what it keeps to fit that budget. It refuses a canvas or
 // frame over MaxBitmapPixels, an animation's canvas over MaxPixels, and leaves
 // bytes it cannot follow to image/gif to report.
-func limitGIF(data []byte, still bool) ([]byte, error) {
+func LimitGIF(data []byte, still bool) ([]byte, error) {
 	if len(data) < 13 {
 		return data, nil
 	}

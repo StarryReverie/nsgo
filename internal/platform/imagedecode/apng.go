@@ -216,7 +216,7 @@ scan:
 	if still {
 		keep = min(len(frames), 1)
 	}
-	outW, outH := animationOutputSize(cw, ch, keep)
+	outW, outH := AnimationOutputSize(cw, ch, keep)
 
 	plays := int(min(uint64(numPlays), uint64(math.MaxInt)))
 	if still {
@@ -272,7 +272,7 @@ scan:
 			op = draw.Src
 		}
 		draw.Draw(canvas, r, m, b.Min.Add(r.Min.Sub(image.Pt(fx, fy))), op)
-		img.Frames = append(img.Frames, Frame{Pix: snapshotFrame(canvas, outW, outH), Delay: frameDelay(f.delay)})
+		img.Frames = append(img.Frames, Frame{Pix: snapshotFrame(canvas, outW, outH), Delay: FrameDelay(f.delay)})
 
 		switch f.disposeOp {
 		case 1: // APNG_DISPOSE_OP_BACKGROUND
