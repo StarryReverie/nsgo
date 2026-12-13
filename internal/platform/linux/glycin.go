@@ -68,6 +68,7 @@ var (
 	nativeBytesOnce    sync.Once
 	glycinOnce         sync.Once
 	glycinMimes        map[string]bool
+	glycinOff         string // why glycin is not used, for NativeRuntime
 	glycinNoMoreFrame  uint32 // the quark of GlyLoaderError
 )
 
@@ -84,12 +85,18 @@ const (
 // glycinAvailable loads glycin once and reports whether it has loaders.
 func glycinAvailable() bool {
 	glycinOnce.Do(func() {
-		if os.Getenv("NSGO_GLYCIN") == "0" || openCanvasLibs() != nil {
+		if os.Getenv("NSGO_GLYCIN") == "0" {
+			glycinOff = "NSGO_GLYCIN=0"
+			return
+		}
+		if err := openCanvasLibs(); err != nil {
+			glycinOff = err.Error()
 			return
 		}
 		bindNativeBytes()
 		lib, err := loadSharedLib("glycin", "libglycin-2.so.0", "libglycin-2.so")
 		if err != nil {
+			glycinOff = "libglycin-2 not found"
 			return
 		}
 		gio, err := loadSharedLib("GIO", "libgio-2.0.so.0", "libgio-2.0.so")
@@ -101,6 +108,7 @@ func glycinAvailable() bool {
 			// this backend reads.
 			if recover() != nil {
 				glycinMimes = nil
+				glycinOff = "libglycin-2 lacks a function this backend calls"
 			}
 		}()
 		reg := purego.RegisterLibFunc
@@ -140,6 +148,8 @@ func glycinAvailable() bool {
 		}
 		if len(mimes) > 0 {
 			glycinMimes = mimes
+		} else {
+			glycinOff = "no glycin loaders found"
 		}
 	})
 	return glycinMimes != nil
