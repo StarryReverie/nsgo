@@ -1722,14 +1722,12 @@ func (r *renderer) spoiler(out []core.Span, s Spoiler, c inlineContext, keep *ke
 	}
 	hidden := c.in(r, PartSpoiler)
 	hidden.link = reveal
-	under := hidden.style
-	hidden.style = func() core.Style {
-		st := under()
+	bar := func() core.Color {
+		st := hidden.style()
 		if st.Background == 0 {
-			st.Background = st.Color
+			return st.Color
 		}
-		st.Color, st.TextDecorationColor = st.Background, st.Background
-		return st
+		return st.Background
 	}
 	var tip core.Node
 	if s.Reason != "" && r.tv.SpoilerTooltip != nil {
@@ -1737,19 +1735,24 @@ func (r *renderer) spoiler(out []core.Span, s Spoiler, c inlineContext, keep *ke
 	}
 	from := len(out)
 	out = r.spans(out, s.Content, hidden, keep)
+	// The bar goes over what the content's own parts ask for, as a color
+	// or a mark inside the spoiler would otherwise show through.
 	for i := from; i < len(out); i++ {
 		sp := &out[i]
 		sp.OnPress, sp.OnLongPress, sp.Tooltip = reveal, nil, tip
-		if sp.Attachment != nil {
-			style, styleFunc := sp.Style, sp.StyleFunc
-			sp.Style, sp.StyleFunc = core.Style{}, func() core.Style {
-				st := style
-				if styleFunc != nil {
-					st = st.Merge(styleFunc())
-				}
-				st.Opacity, st.PointerEvents = core.Alpha(0), core.PointerEventsNone
-				return st
+		style, styleFunc, attached := sp.Style, sp.StyleFunc, sp.Attachment != nil
+		sp.Style, sp.StyleFunc = core.Style{}, func() core.Style {
+			st := style
+			if styleFunc != nil {
+				st = st.Merge(styleFunc())
 			}
+			if attached {
+				st.Opacity, st.PointerEvents = core.Alpha(0), core.PointerEventsNone
+			} else {
+				b := bar()
+				st.Color, st.Background, st.TextDecorationColor = b, b, b
+			}
+			return st
 		}
 	}
 	return out

@@ -570,13 +570,15 @@ func TestTextViewCodeBlockMaxLines(t *testing.T) {
 }
 
 func TestTextViewColorsSpansAndRevealsSpoilers(t *testing.T) {
-	text, bar := core.RGB(0x101010), core.RGB(0x808080)
+	text, bar, red := core.RGB(0x101010), core.RGB(0x808080), core.RGB(0xe01b24)
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		return textview.TextView{
 			Document: textview.Document{Blocks: []textview.Block{textview.Paragraph{Content: []textview.Inline{
 				textview.Span{Content: []textview.Inline{textview.Text{Text: "blue"}}, Color: core.RGB(0x336699)},
 				textview.Text{Text: " then "},
 				textview.Spoiler{Content: []textview.Inline{textview.Text{Text: "secret"}}, Reason: "plot"},
+				textview.Text{Text: " and "},
+				textview.Spoiler{Content: []textview.Inline{textview.Span{Content: []textview.Inline{textview.Text{Text: "red"}}, Color: red}, textview.Mark{Content: []textview.Inline{textview.Text{Text: "marked"}}}}},
 			}}}},
 			Styles: textview.Styles{
 				textview.PartRoot:    {Color: text},
@@ -591,10 +593,21 @@ func TestTextViewColorsSpansAndRevealsSpoilers(t *testing.T) {
 	if hidden.Style.Color != bar || hidden.Background.Color != bar {
 		t.Errorf("hidden spoiler color %08x on %08x, want both %08x", hidden.Style.Color, hidden.Background.Color, bar)
 	}
+	// What the content asks for stays under the bar until it is revealed.
+	for _, chars := range []string{"red", "marked"} {
+		if sp := app.Span("text:" + chars); sp.Style.Color != bar || sp.Background.Color != bar {
+			t.Errorf("hidden %s color %08x on %08x, want both %08x", chars, sp.Style.Color, sp.Background.Color, bar)
+		}
+	}
 	app.Press("text:secret")
 	app.Settle()
 	shown := app.Span("text:secret")
 	if shown.Style.Color != text || shown.Background.Color != 0 {
 		t.Errorf("revealed spoiler color %08x on %08x, want %08x on none", shown.Style.Color, shown.Background.Color, text)
+	}
+	app.Press("text:red")
+	app.Settle()
+	if got := app.SpanStyle("text:red").Color; got != red {
+		t.Errorf("revealed span color %08x, want %08x", got, red)
 	}
 }
