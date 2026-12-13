@@ -568,3 +568,33 @@ func TestTextViewCodeBlockMaxLines(t *testing.T) {
 		}
 	}
 }
+
+func TestTextViewColorsSpansAndRevealsSpoilers(t *testing.T) {
+	text, bar := core.RGB(0x101010), core.RGB(0x808080)
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		return textview.TextView{
+			Document: textview.Document{Blocks: []textview.Block{textview.Paragraph{Content: []textview.Inline{
+				textview.Span{Content: []textview.Inline{textview.Text{Text: "blue"}}, Color: core.RGB(0x336699)},
+				textview.Text{Text: " then "},
+				textview.Spoiler{Content: []textview.Inline{textview.Text{Text: "secret"}}, Reason: "plot"},
+			}}}},
+			Styles: textview.Styles{
+				textview.PartRoot:    {Color: text},
+				textview.PartSpoiler: {Background: bar},
+			},
+		}
+	})
+	if got := app.SpanStyle("text:blue").Color; got != core.RGB(0x336699) {
+		t.Errorf("span color = %08x, want 336699ff", got)
+	}
+	hidden := app.Span("text:secret")
+	if hidden.Style.Color != bar || hidden.Background.Color != bar {
+		t.Errorf("hidden spoiler color %08x on %08x, want both %08x", hidden.Style.Color, hidden.Background.Color, bar)
+	}
+	app.Press("text:secret")
+	app.Settle()
+	shown := app.Span("text:secret")
+	if shown.Style.Color != text || shown.Background.Color != 0 {
+		t.Errorf("revealed spoiler color %08x on %08x, want %08x on none", shown.Style.Color, shown.Background.Color, text)
+	}
+}

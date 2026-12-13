@@ -1926,6 +1926,10 @@ func (p *mdParser) formatting(openTag, name string, toks []inlineToken, innerSta
 		return Underline{content}, isSlot(in.Content)
 	case Mark:
 		return Mark{content, in.Color}, isSlot(in.Content)
+	case Span:
+		ok := isSlot(in.Content)
+		in.Content = content
+		return in, ok
 	case Superscript:
 		return Superscript{content}, isSlot(in.Content)
 	case Subscript:
@@ -2786,6 +2790,12 @@ func applyPatterns(in []Inline, ext []Extension) []Inline {
 				out = append(out, Underline{walk(it.Content)})
 			case Mark:
 				out = append(out, Mark{walk(it.Content), it.Color})
+			case Span:
+				it.Content = walk(it.Content)
+				out = append(out, it)
+			case Spoiler:
+				it.Content = walk(it.Content)
+				out = append(out, it)
 			case Superscript:
 				out = append(out, Superscript{walk(it.Content)})
 			case Subscript:

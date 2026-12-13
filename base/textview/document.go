@@ -245,6 +245,23 @@ type Mark struct {
 	Color   core.Color
 }
 
+// Span is text in colors of its own, as an HTML <span> or <font> asks
+// for them: Color is its text's and Background is drawn behind it, zero
+// keeping the color around it. Attributes are the element's data-*
+// attributes, for the app to read.
+type Span struct {
+	Content           []Inline
+	Color, Background core.Color
+	Attributes        map[string]string
+}
+
+// Spoiler is text hidden until pressed, then shown for as long as its
+// view lasts. Reason is what it hides, if given.
+type Spoiler struct {
+	Content []Inline
+	Reason  string
+}
+
 // Superscript is text above the line, as <sup>2</sup>.
 type Superscript struct{ Content []Inline }
 
@@ -310,6 +327,8 @@ func (Emphasis) inline()          {}
 func (Strikethrough) inline()     {}
 func (Underline) inline()         {}
 func (Mark) inline()              {}
+func (Span) inline()              {}
+func (Spoiler) inline()           {}
 func (Superscript) inline()       {}
 func (Subscript) inline()         {}
 func (Small) inline()             {}
@@ -408,6 +427,10 @@ func writeInlines(b *strings.Builder, content []Inline) {
 		case Underline:
 			writeInlines(b, in.Content)
 		case Mark:
+			writeInlines(b, in.Content)
+		case Span:
+			writeInlines(b, in.Content)
+		case Spoiler:
 			writeInlines(b, in.Content)
 		case Superscript:
 			writeInlines(b, in.Content)

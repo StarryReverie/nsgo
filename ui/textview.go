@@ -87,6 +87,7 @@ func TextViewStyles(cx *core.Scope) textview.Styles {
 		textview.PartStrikethrough: {TextDecoration: core.TextDecorationLineThrough},
 		textview.PartUnderline:     {TextDecoration: core.TextDecorationUnderline},
 		textview.PartMark:          {Background: c.Selection},
+		textview.PartSpoiler:       {Background: c.Muted, CornerRadius: RadiusSmall},
 		// A search's matches, the selected one stronger, as a browser's find marks them.
 		textview.PartSearch:         {Background: c.Warn.Faded(0.3)},
 		textview.PartSearchSelected: {Background: c.Warn.Faded(0.7)},

@@ -76,6 +76,9 @@ const (
 	PartUnderline
 	// PartMark is marked text (<mark>), under the color it asks for.
 	PartMark
+	// PartSpoiler is a spoiler while hidden: its text takes the color of
+	// its background, which is the text's color unless this gives one.
+	PartSpoiler
 	PartSuperscript
 	PartSubscript
 	PartSmall

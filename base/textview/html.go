@@ -72,8 +72,8 @@ func isVoidElement(name string) bool {
 // a Markdown paragraph, as gpui-kit pairs them: <strong>b *c*</strong>.
 func isFormattingElement(name string) bool {
 	switch name {
-	case "a", "b", "cite", "del", "dfn", "em", "i", "ins", "mark", "s", "small", "strike",
-		"strong", "sub", "sup", "u", "var":
+	case "a", "b", "cite", "del", "dfn", "em", "font", "i", "ins", "mark", "s", "small", "span",
+		"strike", "strong", "sub", "sup", "u", "var":
 		return true
 	}
 	return false
@@ -523,6 +523,11 @@ func (r *htmlReader) inlineNode(n *html.Node, out []Inline, depth int) []Inline 
 		return append(out, Underline{inner()})
 	case "mark":
 		return append(out, Mark{Content: inner(), Color: markColor(n)})
+	case "span", "font":
+		if s, ok := spanOf(n); ok {
+			s.Content = inner()
+			return append(out, s)
+		}
 	case "sup":
 		return append(out, Superscript{inner()})
 	case "sub":
@@ -692,6 +697,10 @@ func collapse(in []Inline, ws *whitespace) []Inline {
 			out = wrap(out, it.Content, ws, func(c []Inline) Inline { return Underline{c} })
 		case Mark:
 			out = wrap(out, it.Content, ws, func(c []Inline) Inline { return Mark{c, it.Color} })
+		case Span:
+			out = wrap(out, it.Content, ws, func(c []Inline) Inline { it.Content = c; return it })
+		case Spoiler:
+			out = wrap(out, it.Content, ws, func(c []Inline) Inline { it.Content = c; return it })
 		case Superscript:
 			out = wrap(out, it.Content, ws, func(c []Inline) Inline { return Superscript{c} })
 		case Subscript:
@@ -1031,6 +1040,36 @@ func markColor(n *html.Node) core.Color {
 		}
 	}
 	return 0
+}
+
+// spanOf returns the span of a <span> or <font> without its content: its
+// colors from a <font>'s color attribute, else its style's color, and its
+// style's background-color, and its data-* attributes, which are the
+// app's. It reports whether the element gives any of them.
+func spanOf(n *html.Node) (Span, bool) {
+	var s Span
+	for _, a := range n.Attr {
+		if strings.HasPrefix(a.Key, "data-") {
+			if s.Attributes == nil {
+				s.Attributes = map[string]string{}
+			}
+			s.Attributes[a.Key] = a.Val
+		}
+	}
+	color, ok := "", false
+	if n.Data == "font" {
+		color, ok = attr(n, "color")
+	}
+	if !ok {
+		color, ok = styleProperty(n, "color")
+	}
+	if ok {
+		s.Color, _ = parseCSSColor(color)
+	}
+	if v, ok := styleProperty(n, "background-color"); ok {
+		s.Background, _ = parseCSSColor(v)
+	}
+	return s, s.Color != 0 || s.Background != 0 || s.Attributes != nil
 }
 
 // cellAlign returns the alignment a cell asks for: align, or its style's

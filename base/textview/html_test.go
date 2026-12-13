@@ -293,3 +293,16 @@ func TestMarkdownHTML(t *testing.T) {
 			Children: []Block{p(strong(Text{"Use"}), Text{" it"})}},
 	})
 }
+
+func TestHTMLSpans(t *testing.T) {
+	text := func(s string) []Inline { return []Inline{Text{s}} }
+	checkHTML(t, `<span style="color: #336699; background-color: red">a</span> <font color="#abc">b</font>`,
+		p(Span{Content: text("a"), Color: core.RGB(0x336699), Background: core.RGB(0xff0000)}, Text{" "},
+			Span{Content: text("b"), Color: core.RGB(0xaabbcc)}))
+	checkHTML(t, `<span data-mx-spoiler="plot" class="x">a</span>`,
+		p(Span{Content: text("a"), Attributes: map[string]string{"data-mx-spoiler": "plot"}}))
+	// A span that gives no color and no data is its content.
+	checkHTML(t, `<span class="x" title="t">a <b>b</b></span>`, p(Text{"a "}, Strong{text("b")}))
+	checkBlocks(t, "md", Parse(`<span style="color: red">**a**</span>`).Blocks,
+		[]Block{p(Span{Content: []Inline{Strong{text("a")}}, Color: core.RGB(0xff0000)})})
+}

@@ -3,6 +3,7 @@ package textview
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strconv"
@@ -94,6 +95,9 @@ type TextView struct {
 	RenderCustomLive func(cx *core.Scope, name string, live func() Custom) core.Node
 	// CustomSpan shows a custom node in text as a span.
 	CustomSpan func(node Custom) core.Span
+	// SpoilerTooltip, when set, is the tooltip of a hidden spoiler that
+	// gives a reason.
+	SpoilerTooltip func(reason string) core.Node
 	// RenderCodeBlock shows a code block in place of the default: the code
 	// in a horizontal scroll view.
 	RenderCodeBlock func(cx *core.Scope, code CodeBlock) core.Node
@@ -488,7 +492,8 @@ func grown[T Block](live func() Block, b T) T {
 
 // inlineText is t at at showing content, the caret after it when caret. With live, which gives the content as it grows, t follows it in place, and its attachments keep their views while they stay. blk describes the text's semantic block for Markdown/HTML selection serialization.
 func (r *renderer) inlineText(cx *core.Scope, at TextRef, content []Inline, live func() []Inline, caret func() bool, blk core.SelectionBlock, t core.Text) core.Text {
-	if live == nil && caret == nil {
+	// A spoiler's spans change as it is revealed, so its text follows them.
+	if live == nil && caret == nil && !hasSpoiler(content) {
 		t.Spans = r.spans(nil, content, inlineContext{style: noStyle}, nil)
 		b := blk
 		b.Inlines = r.selectionInlines(content, false)
@@ -498,10 +503,12 @@ func (r *renderer) inlineText(cx *core.Scope, at TextRef, content []Inline, live
 	if live == nil {
 		live = func() []Inline { return content }
 	}
-	keep := new(keeper)
+	keep, spoilers := new(keeper), newSpoilers(cx)
 	t.SpansFunc = func() []core.Span {
 		keep.run()
-		return r.caretSpans(r.spans(nil, live(), inlineContext{style: noStyle}, keep), hasCaret(caret))
+		spoilers.next = 0
+		c := inlineContext{style: noStyle, spoilers: spoilers}
+		return r.caretSpans(r.spans(nil, live(), c, keep), hasCaret(caret))
 	}
 	t.SelectionBlockFunc = func() *core.SelectionBlock {
 		b := blk
@@ -1479,19 +1486,79 @@ func (r *renderer) footnotes(cx *core.Scope, notes []Footnote) core.Node {
 	return core.View{Class: r.class(PartFootnotes), StyleFunc: func() core.Style { return r.style(PartFootnotes) }, Children: rows}
 }
 
-// inlineContext is what inline content takes from the inline parts around it: their style and classes, the press of the link around it, if any, and trail, which names the parts and the link for a keeper.
+// inlineContext is what inline content takes from the inline parts around it: their style and classes, the press of the link around it, if any, trail, which names the parts and the link for a keeper, and the text's spoilers.
 type inlineContext struct {
-	style func() core.Style
-	class string
-	link  func(core.PressEvent)
-	trail string
+	style    func() core.Style
+	class    string
+	link     func(core.PressEvent)
+	trail    string
+	spoilers *spoilers
 }
 
 // in is c inside part p, its style over c's.
 func (c inlineContext) in(r *renderer, p Part) inlineContext {
 	style := c.style
-	return inlineContext{style: func() core.Style { return style().Merge(r.style(p)) }, class: joinClasses(c.class, r.class(p)), link: c.link,
-		trail: c.trail + "/" + strconv.Itoa(int(p))}
+	c.style = func() core.Style { return style().Merge(r.style(p)) }
+	c.class = joinClasses(c.class, r.class(p))
+	c.trail += "/" + strconv.Itoa(int(p))
+	return c
+}
+
+// spoilers are which of a text's spoilers are revealed, by their order in
+// it; next counts them through a run of its spans.
+type spoilers struct {
+	revealed *core.Signal[map[int]bool]
+	next     int
+}
+
+func newSpoilers(cx *core.Scope) *spoilers {
+	return &spoilers{revealed: core.NewSignalFunc(cx, map[int]bool(nil), func(a, b map[int]bool) bool { return false })}
+}
+
+func (s *spoilers) reveal(i int) {
+	s.revealed.Update(func(m map[int]bool) map[int]bool {
+		m = maps.Clone(m)
+		if m == nil {
+			m = map[int]bool{}
+		}
+		m[i] = true
+		return m
+	})
+}
+
+// hasSpoiler reports whether content holds a spoiler.
+func hasSpoiler(content []Inline) bool {
+	for _, in := range content {
+		var inner []Inline
+		switch in := in.(type) {
+		case Spoiler:
+			return true
+		case Strong:
+			inner = in.Content
+		case Emphasis:
+			inner = in.Content
+		case Strikethrough:
+			inner = in.Content
+		case Underline:
+			inner = in.Content
+		case Mark:
+			inner = in.Content
+		case Span:
+			inner = in.Content
+		case Superscript:
+			inner = in.Content
+		case Subscript:
+			inner = in.Content
+		case Small:
+			inner = in.Content
+		case Link:
+			inner = in.Content
+		}
+		if hasSpoiler(inner) {
+			return true
+		}
+	}
+	return false
 }
 
 // keeper keeps the attachments of a text that follows its content in place: each run of its spans gives an attachment the node the run before gave the one in its place, when it was made of the same inline in the same parts, so core keeps its view.
@@ -1554,6 +1621,25 @@ func (r *renderer) spans(out []core.Span, content []Inline, c inlineContext, kee
 				mark.trail += "#" + strconv.FormatUint(uint64(in.Color), 16)
 			}
 			out = r.spans(out, in.Content, mark, keep)
+		case Span:
+			span := c
+			if in.Color != 0 || in.Background != 0 {
+				under := span.style
+				span.style = func() core.Style {
+					s := under()
+					if in.Color != 0 {
+						s.Color = in.Color
+					}
+					if in.Background != 0 {
+						s.Background = in.Background
+					}
+					return s
+				}
+				span.trail += "#" + strconv.FormatUint(uint64(in.Color), 16) + "/" + strconv.FormatUint(uint64(in.Background), 16)
+			}
+			out = r.spans(out, in.Content, span, keep)
+		case Spoiler:
+			out = r.spoiler(out, in, c, keep)
 		case Superscript:
 			out = r.spans(out, in.Content, c.in(r, PartSuperscript), keep)
 		case Subscript:
@@ -1614,6 +1700,55 @@ func (r *renderer) spans(out []core.Span, content []Inline, c inlineContext, kee
 				in.write(&b)
 				custom := c.in(r, PartCustom)
 				out = append(out, core.Span{Content: b.String(), Class: custom.class, StyleFunc: custom.style, OnPress: link})
+			}
+		}
+	}
+	return out
+}
+
+// spoiler appends s's spans to out. Revealed, they are its content's. Hidden,
+// they are in PartSpoiler with their text and decorations in its
+// background's color, their attachments unseen and untouchable, the
+// reason's tooltip over them, and any press reveals s.
+func (r *renderer) spoiler(out []core.Span, s Spoiler, c inlineContext, keep *keeper) []core.Span {
+	var reveal func(core.PressEvent)
+	if sp := c.spoilers; sp != nil {
+		i := sp.next
+		sp.next++
+		if sp.revealed.Get()[i] {
+			return r.spans(out, s.Content, c, keep)
+		}
+		reveal = func(core.PressEvent) { sp.reveal(i) }
+	}
+	hidden := c.in(r, PartSpoiler)
+	hidden.link = reveal
+	under := hidden.style
+	hidden.style = func() core.Style {
+		st := under()
+		if st.Background == 0 {
+			st.Background = st.Color
+		}
+		st.Color, st.TextDecorationColor = st.Background, st.Background
+		return st
+	}
+	var tip core.Node
+	if s.Reason != "" && r.tv.SpoilerTooltip != nil {
+		tip = r.tv.SpoilerTooltip(s.Reason)
+	}
+	from := len(out)
+	out = r.spans(out, s.Content, hidden, keep)
+	for i := from; i < len(out); i++ {
+		sp := &out[i]
+		sp.OnPress, sp.OnLongPress, sp.Tooltip = reveal, nil, tip
+		if sp.Attachment != nil {
+			style, styleFunc := sp.Style, sp.StyleFunc
+			sp.Style, sp.StyleFunc = core.Style{}, func() core.Style {
+				st := style
+				if styleFunc != nil {
+					st = st.Merge(styleFunc())
+				}
+				st.Opacity, st.PointerEvents = core.Alpha(0), core.PointerEventsNone
+				return st
 			}
 		}
 	}

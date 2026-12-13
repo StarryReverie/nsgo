@@ -85,6 +85,10 @@ func (r *renderer) selectionInlinesOf(content []Inline) []core.SelectionInline {
 			out = append(out, core.SelectionInline{Kind: core.SelectionInlineUnderline, Children: r.selectionInlinesOf(in.Content)})
 		case Mark:
 			out = append(out, core.SelectionInline{Kind: core.SelectionInlineMark, Color: in.Color, Children: r.selectionInlinesOf(in.Content)})
+		case Span:
+			out = append(out, r.selectionInlinesOf(in.Content)...)
+		case Spoiler:
+			out = append(out, r.selectionInlinesOf(in.Content)...)
 		case Superscript:
 			out = append(out, core.SelectionInline{Kind: core.SelectionInlineSuperscript, Children: r.selectionInlinesOf(in.Content)})
 		case Subscript:
