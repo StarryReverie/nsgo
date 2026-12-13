@@ -11,6 +11,13 @@ import (
 // about 100.
 const wheelNotch = 99.0
 
+// wheelNotchStep is how far a wheel notch scrolls a viewport extent points
+// long, as GtkScrolledWindow's get_wheel_detent_scroll_step does:
+// extent^(2/3), about 86 points for 800. Whole points keep eased offsets exact.
+func wheelNotchStep(extent driver.Points) driver.Points {
+	return driver.Points(math.Round(math.Pow(float64(max(extent, 1)), 2.0/3)))
+}
+
 // wheelScrollUnits reports whether a GTK scroll event's deltas are discrete
 // wheel notches (true) or surface points from a touchpad (false). When GTK 4.8+
 // reports the scroll unit authoritatively (unitKnown), inPoints decides

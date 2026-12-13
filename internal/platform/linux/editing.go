@@ -1075,7 +1075,7 @@ func (w *window) scrollInputTo(v *view, p driver.Point) {
 	}
 }
 
-func (w *window) wheelInput(v *view, dy float64) bool {
+func (w *window) wheelInput(v *view, dy float64, eased bool) bool {
 	if v.textView == 0 || v.vadj == 0 || dy == 0 {
 		return false
 	}
@@ -1083,6 +1083,9 @@ func (w *window) wheelInput(v *view, dy float64) bool {
 	upper := gtkAdjustmentGetUpper(v.vadj)
 	page := gtkAdjustmentGetPageSize(v.vadj)
 	cur := gtkAdjustmentGetValue(v.vadj)
+	if eased {
+		dy *= float64(wheelNotchStep(driver.Points(page)))
+	}
 	maxY := max(upper-lower-page, 0)
 	next := lower + min(max(cur-lower+dy, 0), maxY)
 	if next == cur {

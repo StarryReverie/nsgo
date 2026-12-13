@@ -2636,7 +2636,7 @@ func (w *window) wheel(at driver.Point, dx, dy float64, eased bool) {
 			return v.kind == driver.KindScroll || v.kind == driver.KindInput && v.textView != 0
 		}, nil)
 		if n := len(hitScrolls); n > 0 && hitScrolls[n-1].kind == driver.KindInput {
-			if w.wheelInput(hitScrolls[n-1], dy) {
+			if w.wheelInput(hitScrolls[n-1], dy, eased) {
 				return
 			}
 		}
@@ -2659,22 +2659,23 @@ func (w *window) wheel(at driver.Point, dx, dy float64, eased bool) {
 			continue
 		}
 		offset := v.offset
+		d := v.wheelDelta(dx, dy, eased)
 		if v.scroll.Zooms() {
 			if dx == 0 && dy == 0 {
 				continue
 			}
-			offset.X += driver.Points(dx)
-			offset.Y += driver.Points(dy)
+			offset.X += d.X
+			offset.Y += d.Y
 		} else if v.scroll.Horizontal {
 			if dx == 0 {
 				continue
 			}
-			offset.X += driver.Points(dx)
+			offset.X += d.X
 		} else {
 			if dy == 0 {
 				continue
 			}
-			offset.Y += driver.Points(dy)
+			offset.Y += d.Y
 		}
 		from := v.offset
 		w.stopWheelScrolls(under, v)
@@ -2727,9 +2728,9 @@ func wheelSideways(under []*view, dy float64) bool {
 		if v.scroll.Behavior.NoScroll {
 			continue
 		}
-		d := driver.Point{Y: driver.Points(dy)}
+		d := v.wheelDelta(0, dy, true)
 		if v.scroll.Horizontal && !v.scroll.Zooms() {
-			d = driver.Point{X: driver.Points(dy)}
+			d = v.wheelDelta(dy, 0, true)
 		}
 		base, _ := scrollbar.WheelBase(&v.scroll, v.frame.Size, v.size, v.zoomScale(), v.offset, v.wheeling, d, false)
 		to := base

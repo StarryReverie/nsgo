@@ -6,6 +6,14 @@ import (
 	"github.com/nsgo-dev/nsgo/internal/driver"
 )
 
+func TestWheelNotchStepFollowsGTK(t *testing.T) {
+	for extent, want := range map[driver.Points]driver.Points{0: 1, 100: 22, 400: 54, 800: 86} {
+		if got := wheelNotchStep(extent); got != want {
+			t.Errorf("wheelNotchStep(%v) = %v, want %v", extent, got, want)
+		}
+	}
+}
+
 func TestWheelScrollUnits(t *testing.T) {
 	// GTK 4.8+ authoritative unit reporting:
 	if !wheelScrollUnits(0, 5, false, true) {

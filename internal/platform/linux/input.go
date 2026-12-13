@@ -764,10 +764,6 @@ func (w *window) wheelEventKnown(state uint32, at driver.Point, dx, dy float64, 
 	if units && w.wheelTaken(state, at, dx*wheelNotch, dy*wheelNotch, false) || !units && w.wheelTaken(state, at, dx, dy, true) {
 		return
 	}
-	notch := 48.0
-	if units {
-		dx, dy = dx*notch, dy*notch
-	}
 	w.wheel(at, dx, dy, units)
 }
 

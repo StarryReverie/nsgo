@@ -201,7 +201,6 @@ func (w *window) stopWheelScrolls(under []*view, target *view) {
 // shows, and a reversed view the turn does not move stops there and
 // settles as the wheel rests.
 func (w *window) wheelEase(under []*view, dx, dy float64) {
-	delta := driver.Point{X: driver.Points(dx), Y: driver.Points(dy)}
 	var reversed []*view
 	var target *view
 	var targetBase, targetTo driver.Point
@@ -209,6 +208,7 @@ func (w *window) wheelEase(under []*view, dx, dy float64) {
 		if v.scroll.Behavior.NoScroll {
 			continue
 		}
+		delta := v.wheelDelta(dx, dy, true)
 		base, back := scrollbar.WheelBase(&v.scroll, v.frame.Size, v.size, v.zoomScale(), v.offset, v.wheeling, delta, false)
 		if back {
 			reversed = append(reversed, v)
@@ -238,6 +238,17 @@ func (w *window) wheelEase(under []*view, dx, dy float64) {
 	target.wheeling = &scrollbar.OffsetAnimation{From: target.offset, To: targetTo, Start: time.Now()}
 	w.wheeled = target
 	w.wheelTurned(target, targetTo.X-targetBase.X+targetTo.Y-targetBase.Y)
+}
+
+// wheelDelta is how far a wheel turn of dx and dy moves v: notches scale
+// by v's viewport along each axis, touchpad points pass through.
+func (v *view) wheelDelta(dx, dy float64, notches bool) driver.Point {
+	d := driver.Point{X: driver.Points(dx), Y: driver.Points(dy)}
+	if notches {
+		d.X *= wheelNotchStep(v.frame.Size.Width)
+		d.Y *= wheelNotchStep(v.frame.Size.Height)
+	}
+	return d
 }
 
 // wheelTurned follows a wheel turn that moved snapping view v by d; the

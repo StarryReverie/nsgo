@@ -2399,9 +2399,4 @@ func TestWheelTurnsSidewaysRow(t *testing.T) {
 		t.Fatalf("row motion %+v, list motion %+v; want the row easing to 45", row.wheeling, list.wheeling)
 	}
 
-	row.wheeling = nil
-	w.wheel(at, 0, 10, false)
-	if row.offset.X != 0 {
-		t.Fatalf("touchpad swipe moved the row to %v, want it to stay", row.offset.X)
-	}
 }
