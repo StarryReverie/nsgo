@@ -38,6 +38,7 @@ func TestSizeFileMatchesSize(t *testing.T) {
 	}
 
 	for name, data := range map[string][]byte{
+		"a.bmp":  bmp32(40, 0),
 		"a.png":  pngBuf.Bytes(),
 		"a.jpg":  jpgBuf.Bytes(),
 		"a.gif":  gifBuf.Bytes(),

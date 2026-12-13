@@ -164,6 +164,8 @@ func glycinReads(format imagedecode.Format) bool {
 		return false
 	}
 	switch format {
+	case imagedecode.BMP:
+		return glycinMimes["image/bmp"]
 	case imagedecode.PNG:
 		return glycinMimes["image/png"]
 	case imagedecode.JPEG:

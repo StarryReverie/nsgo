@@ -268,7 +268,7 @@ func wicSizeFile(path string) (driver.Size, error) {
 // default image when the first animation frame follows IDAT.
 func wicStill(data []byte) bool {
 	switch imagedecode.Sniff(data) {
-	case imagedecode.JPEG:
+	case imagedecode.JPEG, imagedecode.BMP:
 		return true
 	case imagedecode.PNG:
 		for b := data[8:]; len(b) >= 12; {

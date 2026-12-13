@@ -15,7 +15,7 @@ import (
 )
 
 // builtinMIMETypes are the formats imagedecode reads, which decodes what glycin does not.
-var builtinMIMETypes = []string{"image/gif", "image/jpeg", "image/png", "image/svg+xml", "image/webp"}
+var builtinMIMETypes = []string{"image/bmp", "image/gif", "image/jpeg", "image/png", "image/svg+xml", "image/webp"}
 
 // fontLibs holds the fontconfig and HarfBuzz functions RuntimeInfo calls, bound once; a nil function is one the library lacks.
 var fontLibs struct {

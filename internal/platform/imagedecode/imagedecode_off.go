@@ -29,18 +29,6 @@ var (
 	ErrTooComplex = errors.New("imagedecode: image too complex")
 )
 
-type Format uint8
-
-const (
-	Unknown Format = iota
-	PNG
-	JPEG
-	GIF
-	WebP
-	SVG
-	KTX2
-)
-
 type Layout uint8
 
 const (

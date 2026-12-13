@@ -137,6 +137,46 @@ func TestDecodeUnknownFormat(t *testing.T) {
 	}
 }
 
+func bmp32(header int, alpha byte) []byte {
+	offset := 14 + header
+	data := make([]byte, offset+4)
+	copy(data, "BM")
+	binary.LittleEndian.PutUint32(data[2:], uint32(len(data)))
+	data[10], data[14] = byte(offset), byte(header)
+	data[18], data[22], data[26], data[28] = 1, 1, 1, 32
+	copy(data[offset:], []byte{0, 0, 255, alpha})
+	return data
+}
+
+func TestDecodeBMP(t *testing.T) {
+	// Windows 3.x stores padding, not alpha, in the fourth byte.
+	data := bmp32(40, 0)
+	img, err := Decode(data, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if img.Format != BMP || px(img, 0, 0, 0) != [4]byte{0, 0, 255, 255} {
+		t.Fatalf("%v: BGRA %v", img.Format, img.Frames[0].Pix)
+	}
+	for _, tc := range []struct {
+		straight bool
+		red      byte
+	}{{false, 128}, {true, 255}} {
+		img := decode(t, bmp32(108, 128), Options{Layout: RGBA, Straight: tc.straight})
+		if got := px(img, 0, 0, 0); got != [4]byte{tc.red, 0, 0, 128} {
+			t.Errorf("straight %v: RGBA %v", tc.straight, got)
+		}
+	}
+	binary.LittleEndian.PutUint32(data[18:], MaxBitmapPixels+1)
+	if _, err := Decode(data, Options{}); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("oversized BMP: %v", err)
+	}
+	data[14] = 0
+	if Sniff(data) != Unknown || Sniff(data[:17]) != Unknown {
+		t.Error("recognized invalid BMP header")
+	}
+}
+
 func TestDecodePNGInLayouts(t *testing.T) {
 	m := image.NewNRGBA(image.Rect(0, 0, 2, 1))
 	m.Set(0, 0, color.NRGBA{255, 0, 0, 255})
