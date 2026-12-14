@@ -1,11 +1,13 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 )
 
 // licensesOptions is what nsgo licenses writes: the notices text to out (-o,
@@ -39,15 +41,16 @@ func collectProjectLicenses(ctx context.Context, p *project, target string) erro
 }
 
 // resolveLicensesTarget returns the target nsgo licenses collects notices for:
-// the -target value expanded as build expands it, or the host target when
-// -target is empty.
+// the -target value expanded as build expands it, or when -target is empty the
+// desktop target GOOS and GOARCH name, as a plain go build in this environment
+// would build, defaulting each to the host's.
 func resolveLicensesTarget(given string) (string, error) {
 	if given == "" {
-		target := hostTargetName()
-		if target == "" {
-			target = hostTarget()
+		goos, goarch := cmp.Or(os.Getenv("GOOS"), runtime.GOOS), cmp.Or(os.Getenv("GOARCH"), runtime.GOARCH)
+		if target := desktopTargetName(goos, goarch); target != "" {
+			return target, nil
 		}
-		return target, nil
+		return "", fmt.Errorf("licenses: GOOS=%s GOARCH=%s names no desktop target; give -target", goos, goarch)
 	}
 	expanded, err := expandTargets([]string{given})
 	if err != nil {

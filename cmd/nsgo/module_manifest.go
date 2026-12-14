@@ -585,12 +585,16 @@ func ignoredPackageName(root *os.Root, relDir string, ignored []string) (string,
 
 // hostTargetName returns NSGo's target name for the current host, or empty on
 // unsupported hosts.
-func hostTargetName() string {
-	switch runtime.GOOS {
+func hostTargetName() string { return desktopTargetName(runtime.GOOS, runtime.GOARCH) }
+
+// desktopTargetName returns NSGo's desktop target name for goos and goarch, or
+// empty when they name no desktop target.
+func desktopTargetName(goos, goarch string) string {
+	switch goos {
 	case "darwin":
-		return "macos_" + goArchName(runtime.GOARCH)
+		return "macos_" + goArchName(goarch)
 	case "windows", "linux":
-		return runtime.GOOS + "_" + goArchName(runtime.GOARCH)
+		return goos + "_" + goArchName(goarch)
 	default:
 		return ""
 	}

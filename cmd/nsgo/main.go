@@ -276,7 +276,7 @@ func main() {
 	case "licenses":
 		fs := flag.NewFlagSet("licenses", flag.ExitOnError)
 		var o licensesOptions
-		fs.StringVar(&o.target, "target", "", "collect notices for this `target`, as build names it (default: the host target)")
+		fs.StringVar(&o.target, "target", "", "collect notices for this `target`, as build names it (default: the desktop target GOOS and GOARCH name)")
 		fs.StringVar(&o.out, "o", "", "write the notices text to this `file` (default: standard output, unless -overlay is given)")
 		fs.StringVar(&o.overlayDir, "overlay", "", "write zz_nsgo_notices.go and overlay.json into this `directory`, outside the app package, for go build -overlay")
 		if err = parseCommand(fs, args, 1); err != nil {
