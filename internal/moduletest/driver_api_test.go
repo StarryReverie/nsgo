@@ -52,7 +52,7 @@ func allowedPublicDriverType(name string) bool {
 		"ScrollBehavior", "ScrollEdge", "SecretAccessible", "SecretItem",
 		"SecretStore", "Selectable", "SelectionAction", "SensorNumber", "SensorQuaternion",
 		"SensorVector", "ShaderNode", "ShaderPaint", "ShaderRole", "SharedFile",
-		"Size", "SnapAlignment", "SpringConfig", "StatusBarStyle",
+		"Size", "SnapAlignment", "SpringConfig", "StatusBarStyle", "SystemFontFamily",
 		"StepPosition", "SubmitBehavior", "Subscription", "SubscriptionOffer", "SystemGestureEdge", "SystemGestureOptions",
 		"SubscriptionPeriod", "SubscriptionStatus", "TabBadge", "TextAlign", "TextAttachment", "TextBackground",
 		"TextBaseline", "TextDecoration", "TextDecorationStyle", "TextEngine",

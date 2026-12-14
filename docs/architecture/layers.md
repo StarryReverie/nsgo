@@ -245,6 +245,7 @@ Backends exchange view and service messages with `core` through the engine, so `
 - `ResolvePageAddress` lets the web backend validate and canonicalize an app address with the browser's URL parser before the core updates its address or history.
 - `RuntimeReporter`, which the Linux backend sets, lets `core.NativeRuntime` report the fonts and image decoders the backend uses without a surface.
 - `ScopeCleanup`, which `core` sets, registers a cleanup on a scope's running owner, as `Scope.Cleanup` does, and returns what takes it off again, so a `gpu` resource's `Close` leaves nothing on the scope it was created under.
+- `SystemFontLister`, which desktop backends set, lets `core.SystemFonts` list installed font families without a surface.
 - `UpdateDownload` lets `core.DownloadUpdate` use the platform HTTP client without a surface. It verifies and stages the package before installation is requested through the engine.
 
 Portable packages build unchanged for every target, with no purego, `syscall` or `unsafe`: `core`, `core/internal/*`, `base` but for `base/terminal`, `ui`, `i18n`, `internal/icumsg`, `mobile`, `web`, `audio`, `devtools`, `devtools/locales`, `desktop`, `icons`, `nsgotest`, `internal/automation`, `internal/driver`, `internal/appstartup`, `internal/keystroke`, `internal/mimeinfo`, `internal/layout`, `internal/colorspace`, `internal/testhost`, the shader compilers and `internal/engine`. No package has cgo files or hand-written C.
