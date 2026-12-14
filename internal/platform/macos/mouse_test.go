@@ -196,3 +196,58 @@ func TestWindowViewLeavesWhenItStopsHearingHovers(t *testing.T) {
 		}
 	})
 }
+
+// Deleting a view while a mouse button is held on it must not message the released NSView on mouse-up.
+func TestMouseUpAfterHeldViewDeleted(t *testing.T) {
+	onMain(func() {
+		loadAppKit()
+		pool := objc.ID(apple.Class("NSAutoreleasePool")).Send(selNew)
+		defer pool.Send(sel("drain"))
+		var heard []driver.Event
+		eng := engine.Start(actionEngine{}, func(*core.Scope) core.Node { return core.View{} }, engine.Options{Event: func(_ uint32, e driver.Event) {
+			if e.Kind == driver.EventMouseDown || e.Kind == driver.EventMouseUp {
+				heard = append(heard, e)
+			}
+		}})
+		defer eng.Close()
+		window := objc.ID(classWindow).Send(selAlloc).Send(sel("initWithContentRect:styleMask:backing:defer:"),
+			apple.Rect(0, 0, 300, 200), uint(0), uint(2), false)
+		window.Send(sel("setReleasedWhenClosed:"), false)
+		s := newSurface(Options{Width: 300, Height: 200}, false)
+		s.engine = eng
+		s.views = make([]*view, 2)
+		s.animator = driver.NewAnimator(func(driver.Event) {})
+		s.window = window
+		window.Send(sel("setContentView:"), s.native)
+		defer func() {
+			s.close()
+			delete(views, s.native)
+			s.native.Send(selRelease)
+			window.Send(sel("close"))
+			window.Send(selRelease)
+		}()
+
+		button := s.create(driver.KindView, 1)
+		s.views[1] = button
+		button.native.Send(selSetFrame, apple.Rect(0, 0, 120, 200))
+		button.frame, button.framed = driver.Bounds{Size: driver.Size{Width: 120, Height: 200}}, true
+		s.native.Send(selAddSubview, button.native)
+		button.setEvents(1 << driver.EventMouseDown)
+
+		on := objc.Send[apple.CGPoint](s.native, sel("convertPoint:toView:"), apple.CGPoint{X: 60, Y: 100}, objc.ID(0))
+		if !s.mouseButtonDownAt(driver.MouseButtonLeft, on, driver.Modifiers{}, 1) {
+			t.Fatal("mouseButtonDownAt did not report press on mounted view")
+		}
+		if s.mouseHeld[driver.MouseButtonLeft].v != button {
+			t.Fatal("mouseHeld did not record the pressed view")
+		}
+		s.delete(button, false)
+		if !button.deleted || s.mouseHeld[driver.MouseButtonLeft].v != nil {
+			t.Fatalf("delete left deleted=%v held=%+v", button.deleted, s.mouseHeld[driver.MouseButtonLeft])
+		}
+		s.mouseButtonUpAt(driver.MouseButtonLeft, on, driver.Modifiers{}, 1)
+		if len(heard) != 2 || heard[0].Kind != driver.EventMouseDown || heard[1].Kind != driver.EventMouseUp || heard[1].ID != button.id {
+			t.Fatalf("heard = %+v, want down + fallback up for node %d", heard, button.id)
+		}
+	})
+}

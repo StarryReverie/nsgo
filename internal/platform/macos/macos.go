@@ -235,6 +235,7 @@ type view struct {
 	axEnabled, axSelected, axExpandedSet bool
 	axExpanded                           bool
 	area                                 bool
+	deleted                              bool
 }
 
 type surface struct {
@@ -2385,7 +2386,7 @@ func (s *surface) mouseButtonUpAt(btn driver.MouseButton, loc apple.CGPoint, mod
 	if h, ok := s.mouseHeld[btn]; ok {
 		delete(s.mouseHeld, btn)
 		// The down handler may have removed the view and released its NSView.
-		if h.v != nil && views[h.v.native] == h.v && h.v.native.Send(selWindow) != 0 {
+		if s.viewAlive(h.v) && views[h.v.native] == h.v && h.v.native.Send(selWindow) != 0 {
 			p := h.v.windowPoint(loc)
 			h.v.report(driver.Event{
 				Kind:      driver.EventMouseUp,
@@ -3635,8 +3636,23 @@ func (s *surface) create(kind driver.ViewKind, id driver.NodeID) *view {
 	return v
 }
 
+// viewAlive reports whether v is still mounted in s.
+func (s *surface) viewAlive(v *view) bool {
+	return v != nil && !v.deleted && int(v.id) < len(s.views) && s.views[v.id] == v
+}
+
 // delete releases v; kept leaves its native where it is, going away.
 func (s *surface) delete(v *view, kept bool) {
+	v.deleted = true
+	for btn, h := range s.mouseHeld {
+		if h.v == v {
+			h.v = nil
+			s.mouseHeld[btn] = h
+		}
+	}
+	if s.clicks.view == v.native {
+		s.clicks.view = 0
+	}
 	if v.input != nil {
 		v.input.commitMarked(v.input.editor())
 	}
