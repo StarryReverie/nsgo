@@ -235,11 +235,13 @@ func TestLicenseNoticesGoLayouts(t *testing.T) {
 	render := func(root string) string {
 		t.Helper()
 		sources := map[string]*licenseSource{}
-		addGoLicensePackage(sources, licensePackage{Root: root, ImportPath: "runtime"})
-		addGoLicensePackage(sources, licensePackage{
-			Root: root, ImportPath: "vendor/golang.org/x/fixture/sub",
-			Dir: filepath.Join(root, filepath.FromSlash(vendorPath), "sub"),
-		})
+		// go list gives a vendored standard package no Root under -mod=vendor.
+		if _, err := p.applyLicensePackages("linux_x64", []licensePackage{
+			{Standard: true, Root: root, ImportPath: "runtime"},
+			{Standard: true, ImportPath: "vendor/golang.org/x/fixture/sub", Dir: filepath.Join(root, filepath.FromSlash(vendorPath), "sub")},
+		}, sources); err != nil {
+			t.Fatal(err)
+		}
 		text, err := p.renderLicenseNotices(t.Context(), sources, []string{"GOOS=js"})
 		if err != nil {
 			t.Fatal(err)

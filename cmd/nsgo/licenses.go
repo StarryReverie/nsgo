@@ -315,7 +315,7 @@ func (p *project) listLicenseSources(ctx context.Context, target string, env, ta
 func (p *project) applyLicensePackages(target string, pkgs []licensePackage, sources map[string]*licenseSource) (bool, error) {
 	var hasCore bool
 	for _, pkg := range pkgs {
-		if pkg.Standard && pkg.Root != "" {
+		if pkg.Standard {
 			addGoLicensePackage(sources, pkg)
 			continue
 		}
@@ -346,9 +346,18 @@ func (p *project) applyLicensePackages(target string, pkgs []licensePackage, sou
 }
 
 func addGoLicensePackage(sources map[string]*licenseSource, pkg licensePackage) {
+	root := pkg.Root
+	vendored := strings.HasPrefix(pkg.ImportPath, "vendor/")
+	if vendored {
+		// go list reports a vendored standard package's Root as empty under
+		// -mod=vendor, and otherwise as the app's own copy of its module.
+		root = strings.TrimSuffix(pkg.Dir, filepath.FromSlash("/src/"+pkg.ImportPath))
+	}
+	if root == "" {
+		return
+	}
 	source := sources["Go"]
 	if source == nil {
-		root := pkg.Root
 		label := "Go runtime and standard library"
 		if version, err := os.ReadFile(filepath.Join(root, "VERSION")); err == nil {
 			line, _, _ := strings.Cut(string(version), "\n")
@@ -365,7 +374,7 @@ func addGoLicensePackage(sources map[string]*licenseSource, pkg licensePackage) 
 		}
 		sources["Go"] = source
 	}
-	if strings.HasPrefix(pkg.ImportPath, "vendor/") {
+	if vendored {
 		source.addDirs(pkg.Dir)
 	}
 }
