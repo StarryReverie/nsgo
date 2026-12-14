@@ -325,7 +325,19 @@ func (p *project) applyLicensePackages(target string, pkgs []licensePackage, sou
 		if pkg.ImportPath == nsgoModule+"/core" {
 			hasCore = true
 		}
-		addLicensePackage(sources, pkg)
+		var vendorDir string
+		var vendor *vendorRecord
+		if pkg.Module.Main {
+			var err error
+			if vendorDir, vendor, err = findEnclosingVendor(pkg.Module.Dir, pkg.Dir); err != nil {
+				return false, err
+			}
+		}
+		if vendor != nil {
+			addVendoredLicensePackage(sources, pkg, vendorDir, vendor)
+		} else {
+			addLicensePackage(sources, pkg)
+		}
 		if err := p.addPackageNatives(pkg, nativeTarget(target), sources); err != nil {
 			return false, err
 		}

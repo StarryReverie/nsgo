@@ -212,7 +212,18 @@ func validateCopyRecordPath(p string) error {
 // through os.Root, refusing symlinks and non-regular files. Returns (nil, nil)
 // when nsgo-copy.yaml does not exist in copyDir.
 func readCopyRecord(copyDir string) (*copyRecord, error) {
-	info, err := os.Lstat(copyDir)
+	data, err := readRecordFile(copyDir, copyRecordName)
+	if data == nil || err != nil {
+		return nil, err
+	}
+	return parseCopyRecord(data)
+}
+
+// readRecordFile reads the record file name inside dir through os.Root,
+// refusing symlinks, non-regular files and files over 64 KiB. It returns
+// (nil, nil) when dir or the file does not exist.
+func readRecordFile(dir, name string) ([]byte, error) {
+	info, err := os.Lstat(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -220,18 +231,18 @@ func readCopyRecord(copyDir string) (*copyRecord, error) {
 		return nil, err
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		return nil, fmt.Errorf("%s: symlinks are not allowed", copyDir)
+		return nil, fmt.Errorf("%s: symlinks are not allowed", dir)
 	}
 	if !info.IsDir() {
 		return nil, nil
 	}
-	root, err := os.OpenRoot(copyDir)
+	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
 	}
 	defer root.Close()
 
-	st, err := root.Lstat(copyRecordName)
+	st, err := root.Lstat(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -239,24 +250,20 @@ func readCopyRecord(copyDir string) (*copyRecord, error) {
 		return nil, err
 	}
 	if st.Mode()&os.ModeSymlink != 0 {
-		return nil, fmt.Errorf("%s: symlinks are not allowed", copyRecordName)
+		return nil, fmt.Errorf("%s: symlinks are not allowed", name)
 	}
 	if !st.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s: must be a regular file", copyRecordName)
+		return nil, fmt.Errorf("%s: must be a regular file", name)
 	}
 	if st.Size() > maxCopyRecordBytes {
-		return nil, fmt.Errorf("%s exceeds 64 KiB", copyRecordName)
+		return nil, fmt.Errorf("%s exceeds 64 KiB", name)
 	}
-	f, err := root.Open(copyRecordName)
+	f, err := root.Open(name)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, maxCopyRecordBytes+1))
-	if err != nil {
-		return nil, err
-	}
-	return parseCopyRecord(data)
+	return io.ReadAll(io.LimitReader(f, maxCopyRecordBytes+1))
 }
 
 // checkRootNoSymlinks verifies via root.Lstat that neither relPath nor any of
