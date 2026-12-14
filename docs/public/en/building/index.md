@@ -69,6 +69,8 @@ licenses:
 
 A `path`-only entry appends that project-relative file verbatim; a structured entry takes `name` and `license` with optional `author`, `source`, `text` and `path`. Extra notices are deduplicated, appended after Go module notices on every target, and fail the build if a referenced file is missing or outside the project.
 
+`nsgo licenses` writes the same notices without building, for builds that compile the app with plain `go build` (such as a Nix package). It collects them for `-target` as a release build would (the host target by default), applies the same license policy, and writes the text with `-o FILE` (standard output without `-o`) and/or an overlay with `-overlay DIR`: `DIR/zz_nsgo_notices.go` and `DIR/overlay.json`, so `go build -overlay DIR/overlay.json` links the notices into `core.ThirdPartyNotices()`. The directory must be outside the app package.
+
 ## Embed in another app
 
 `-embed` packages the app for your own iOS or Android app, as an XCFramework or AAR. See [Embedding](../embedding.md).

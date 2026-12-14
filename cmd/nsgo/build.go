@@ -1535,25 +1535,33 @@ func (p *project) licenseOverlay(files map[string]string) (overlay string, done 
 			cleanup()
 		}
 	}()
+	overlay, err = p.writeLicenseOverlayFiles(files, dir)
+	return overlay, cleanup, err
+}
+
+// writeLicenseOverlayFiles writes the notices source and overlay.json into dir,
+// the overlay mapping noticesSourceName in the app package to it. It returns
+// the overlay.json path.
+func (p *project) writeLicenseOverlayFiles(files map[string]string, dir string) (string, error) {
 	source := filepath.Join(dir, noticesSourceName)
 	data := fmt.Appendf(nil, "// Written by nsgo: the app's third-party notices.\n\npackage main\n\nimport %q\n\nfunc init() { core.SetBundledThirdPartyNotices(%q) }\n",
 		corePath, p.thirdPartyNotices)
 	if err := os.WriteFile(source, data, 0o600); err != nil {
-		return "", nil, err
+		return "", err
 	}
 	if files == nil {
 		files = map[string]string{}
 	}
 	files[noticesSourceName] = source
-	data, err = p.overlayJSON(files)
+	data, err := p.overlayJSON(files)
 	if err != nil {
-		return "", nil, err
+		return "", err
 	}
-	overlay = filepath.Join(dir, "overlay.json")
+	overlay := filepath.Join(dir, "overlay.json")
 	if err := os.WriteFile(overlay, data, 0o600); err != nil {
-		return "", nil, err
+		return "", err
 	}
-	return overlay, cleanup, nil
+	return overlay, nil
 }
 
 // devTokenFile writes the file a build for a target that passes the app no environment adds to its main package: it gives the app the run's token in NSGO_DEV_TOKEN as main initializes (devtools.Token). With -ldflags -X, the token would be on go build's command line and the linker's, which every user of the machine may read, and in the binary's build information; this file only its user reads, and goBuildCommand's done removes it.

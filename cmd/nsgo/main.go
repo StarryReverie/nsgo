@@ -14,6 +14,9 @@
 //	                                                      headless or on a platform
 //	nsgo check [-target T] [-jobs N] [dir]               vet the app and run its plugins' checks
 //	nsgo i18n  [-source L] [dir]                         check catalogs and write their Go code
+//	nsgo licenses [-target T] [-o FILE] [-overlay DIR] [dir]
+//	                                                     write the app's third-party license notices, with -o FILE (or standard output)
+//	                                                     and/or -overlay DIR for go build -overlay, for builds without nsgo build
 //	nsgo shader [-kind auto|kage|wgsl|gpu-wgsl|gpu-kage] [-o file] <file...>
 //	                                                      precompile Kage or WGSL shaders to binary IR (.nsgoir)
 //	nsgo add    [-dry-run] [-y] [-diff] [-dir D] [-tests=false] name|@registry/name|module[@version][#component] ...
@@ -270,6 +273,20 @@ func main() {
 		} else {
 			err = generateCatalog(ctx, dir, *source)
 		}
+	case "licenses":
+		fs := flag.NewFlagSet("licenses", flag.ExitOnError)
+		var o licensesOptions
+		fs.StringVar(&o.target, "target", "", "collect notices for this `target`, as build names it (default: the host target)")
+		fs.StringVar(&o.out, "o", "", "write the notices text to this `file` (default: standard output, unless -overlay is given)")
+		fs.StringVar(&o.overlayDir, "overlay", "", "write zz_nsgo_notices.go and overlay.json into this `directory`, outside the app package, for go build -overlay")
+		if err = parseCommand(fs, args, 1); err != nil {
+			break
+		}
+		dir := fs.Arg(0)
+		if dir == "" {
+			dir = "."
+		}
+		err = licensesCommand(ctx, dir, o, os.Stdout)
 	case "shader":
 		fs := flag.NewFlagSet("shader", flag.ExitOnError)
 		kind := fs.String("kind", "auto", "shader kind: auto, kage, wgsl, gpu-wgsl, or gpu-kage")
@@ -460,6 +477,7 @@ func usage() {
   nsgo test  [-v] [-run REGEXP] [-bench REGEXP] [-failfast] [-junit FILE] [-trace] [-target macos|windows|linux|web|ios_simulator|tvos_simulator|android [-fps]] [packages... | dir | entry < steps] [-- go test flags]
   nsgo check [-target all|macos_arm64,windows_x64,linux_x64,ios,web,...] [dir]
   nsgo i18n  [-source L] [dir]
+  nsgo licenses [-target T] [-o FILE] [-overlay DIR] [dir]
   nsgo shader [-kind auto|kage|wgsl|gpu-wgsl|gpu-kage] [-o file] <file...>
   nsgo add    [-dry-run] [-y] [-diff] [-dir D] [-tests=false] name|@registry/name|module[@version][#component] ...
   nsgo add    -list [@registry] [words...]
