@@ -1473,8 +1473,39 @@ func (t *Tree) listCommand(ln *listNode, c listCommand) {
 	t.relayout(ln.view)
 }
 
+// A layout callback can correct an instant target queued before measurement.
+// Remove the old command, not just its point: the new target must run after
+// the corrected content frame. Relative and animated moves are barriers.
+func (t *Tree) replaceInstantScroll(n *node) {
+	drop := func(items *[]driver.MountItem) bool {
+		for i := len(*items) - 1; i >= 0; i-- {
+			it := &(*items)[i]
+			if it.ID != n.id {
+				continue
+			}
+			switch it.Kind {
+			case driver.ItemScrollBy, driver.ItemZoomTo, driver.ItemDelete, driver.ItemCreate:
+				return true
+			case driver.ItemScrollTo:
+				if !it.Animated {
+					*items = slices.Delete(*items, i, i+1)
+					n.scroll.CancelLast()
+				}
+				return true
+			}
+		}
+		return false
+	}
+	if !drop(&t.commands) && !t.lastShared {
+		drop(&t.items)
+	}
+}
+
 // scrollTo sends scroll view n to p, counting the scroll.
 func (t *Tree) scrollTo(n *node, p Point, animated bool) {
+	if !animated && n.list == nil && !n.scroll.Tracker.Settled() {
+		t.replaceInstantScroll(n)
+	}
 	n.scroll.Issue(true, animated, p)
 	if devtools.Available && t.devDrawn != nil {
 		t.devDrawnScroll(n, p)

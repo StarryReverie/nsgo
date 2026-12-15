@@ -58,6 +58,7 @@ func (t *Tree) commit(shared bool) *driver.MountBatch {
 		// The last batch was these items, done with now.
 		clear(t.items)
 		t.shrinkItems(t.lastItems)
+		t.lastShared = false
 	}
 	t.items = t.items[:0]
 	firstFull := t.commits == 0 && t.full

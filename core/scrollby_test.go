@@ -85,3 +85,51 @@ func TestRefScrollByMovesList(t *testing.T) {
 		t.Fatalf("first row %v, want 15", first)
 	}
 }
+
+func TestScrollToLayoutCorrectionReplacesUnsentTarget(t *testing.T) {
+	ref := &Ref{}
+	var height *Signal[Points]
+	h := newHost(t, Size{Width: 200, Height: 300}, func(cx *Scope) Node {
+		height = NewSignal(cx, Points(500))
+		return Scroll{Ref: ref, Style: Style{Height: Pt(100)}, Children: []Node{View{
+			StyleFunc: func() Style { return Style{Height: Pt(height.Get())} },
+			OnLayout: func(b Bounds) {
+				if b.Size.Height > 500 {
+					ref.ScrollTo(Point{Y: b.Size.Height - 100}, false)
+				}
+			},
+		}}}
+	})
+	h.commit()
+	ref.ScrollTo(Point{Y: 350}, false)
+	height.Set(650)
+	items := scrollItems(h.commit(), ref.n.id)
+	if len(items) != 1 || items[0].Kind != driver.ItemScrollTo || items[0].Point.Y != 550 {
+		t.Fatalf("want only the measured target, got %+v", items)
+	}
+	h.tree.Dispatch(driver.Event{Kind: driver.EventScroll, ID: ref.n.id, Point: Point{Y: 550}, Count: 1})
+	if sc := ref.n.scroll; !sc.settled() || sc.Offset.Y != 550 {
+		t.Fatalf("one report did not settle the corrected target: %+v", sc)
+	}
+}
+
+func TestScrollToPreservesSharedBatchAndAnimatedMoves(t *testing.T) {
+	ref := &Ref{}
+	h := newHost(t, Size{Width: 200, Height: 300}, func(*Scope) Node {
+		return Scroll{Ref: ref, Style: Style{Height: Pt(100)}, Children: []Node{View{Style: Style{Height: Pt(800)}}}}
+	})
+	h.commit()
+	ref.ScrollTo(Point{Y: 10}, false)
+	shared := h.tree.CommitShared()
+	ref.ScrollTo(Point{Y: 20}, false)
+	if items := scrollItems(shared, ref.n.id); len(items) != 1 || items[0].Point.Y != 10 {
+		t.Fatal("changed a previously sent batch")
+	}
+	ref.ScrollTo(Point{Y: 30}, false)
+	ref.ScrollTo(Point{Y: 40}, true)
+	ref.ScrollTo(Point{Y: 50}, false)
+	items := scrollItems(h.commit(), ref.n.id)
+	if len(items) != 3 || items[0].Point.Y != 30 || !items[1].Animated || items[2].Point.Y != 50 || ref.n.scroll.Issued() != 4 {
+		t.Fatal("coalescing crossed a batch or animation boundary")
+	}
+}
