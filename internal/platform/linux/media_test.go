@@ -573,6 +573,53 @@ func animatedGIF(t *testing.T, delay, loops int, colors ...color.RGBA) []byte {
 	return b.Bytes()
 }
 
+func TestImageLayoutFromLoad(t *testing.T) {
+	if testing.Short() {
+		t.Skip("opens a window")
+	}
+	data := animatedGIF(t, 10, 0, color.RGBA{R: 255, A: 255}, color.RGBA{B: 255, A: 255})
+	loads := make(chan driver.Size, 4)
+	w := startTestWindow(t, func(cx *core.Scope) core.Node {
+		size := core.NewSignal(cx, driver.Size{})
+		return core.View{Children: []core.Node{core.Image{
+			Source:    driver.ImageSource{Data: data},
+			StyleFunc: func() core.Style { s := size.Get(); return abs(0, 0, s.Width, s.Height, 0) },
+			OnLoad:    func(s driver.Size) { loads <- s; size.Set(s) },
+		}}}
+	}, Options{Title: t.Name(), Width: 120, Height: 80})
+	waitPixels(t, w, "animation after OnLoad sized the image", func(p pixels) bool { return isColor(p.at(10, 10), 0x0000ff) })
+	w.engine.Sync()
+	if len(loads) != 1 || <-loads != (driver.Size{Width: 20, Height: 20}) {
+		t.Fatal("expected one load with the original size")
+	}
+}
+
+func TestImageZeroSizeDoesNotKeepAnimation(t *testing.T) {
+	if testing.Short() {
+		t.Skip("opens a window")
+	}
+	data := animatedGIF(t, 10, 0, color.RGBA{R: 255, A: 255}, color.RGBA{B: 255, A: 255})
+	loaded := make(chan driver.Size, 1)
+	w := startTestWindow(t, func(cx *core.Scope) core.Node {
+		return core.View{Children: []core.Node{core.Image{
+			Source: driver.ImageSource{Data: data}, Style: abs(0, 0, 0, 0, 0),
+			OnLoad: func(s driver.Size) { loaded <- s },
+		}}}
+	}, Options{Title: t.Name(), Width: 120, Height: 80})
+	select {
+	case <-loaded:
+	case <-time.After(5 * time.Second):
+		t.Fatal("load blocked on layout")
+	}
+	w.onLoop(t, func() {
+		for _, v := range w.views {
+			if v != nil && v.kind == driver.KindImage && v.source.pic != nil {
+				t.Error("unsized image retained decoded pixels")
+			}
+		}
+	})
+}
+
 // TestAnimatedImagesPlayTheirFrames shows an animated GIF that loops and
 // one that plays once: each view plays its own frames on the frame
 // clock, and the one that ends stays on its last frame.

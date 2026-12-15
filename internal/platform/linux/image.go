@@ -80,7 +80,8 @@ type imageSlot struct {
 	// asked is the longest side, in pixels, s last decoded its source at
 	// or asked a decode for, so a decoder that gives fewer is not asked
 	// again for as many.
-	asked int
+	asked     int
+	validated bool // reported the first frame before layout; the display decode sends no more events
 	// An animation's frame showing, since when, and how many times it
 	// played through.
 	frame   int
@@ -106,6 +107,7 @@ func (s *imageSlot) empty() bool { return s.src.Empty() }
 
 // stopLoads cancels s's loads.
 func (s *imageSlot) stopLoads() {
+	s.validated = false
 	if s.load != nil {
 		s.load.cancel()
 		s.load = nil
@@ -234,8 +236,22 @@ func (w *window) load(v *view, s *imageSlot, report bool) {
 	}
 	src := s.src
 	r := w.decodeRequest(v, s)
+	// An OnLoad handler can supply the layout. Validate a real first frame
+	// and report its source size, but never display the one-pixel probe.
+	// Only probe resident bytes: a second fetch may return different data.
+	probe := src.Compressed == nil && len(src.Data) > 0 && v.image.Sampling != driver.ImageSamplingNearest &&
+		(r.view.Width <= 0 || r.view.Height <= 0)
+	if s.validated {
+		if probe {
+			return
+		}
+		s.validated, report = false, false
+	}
+	if probe {
+		r.still, r.limit = true, 1
+	}
 	key, cacheable := pictureCacheKey(src, r)
-	if cacheable {
+	if cacheable && !probe {
 		if pic := pictures.get(key); pic != nil {
 			if report {
 				w.report(v, driver.Event{Kind: driver.EventLoadStart, ID: v.id})
@@ -299,6 +315,15 @@ func (w *window) load(v *view, s *imageSlot, report bool) {
 				}
 				return
 			}
+			if probe && !pic.vector {
+				s.validated = true
+				if report {
+					w.reportLoaded(v, pic)
+				}
+				pic.free()
+				w.load(v, s, report)
+				return
+			}
 			if cacheable {
 				if isLocal {
 					pic = pictures.putFile(key, pic, lf)
@@ -314,22 +339,28 @@ func (w *window) load(v *view, s *imageSlot, report bool) {
 	}()
 }
 
+func (w *window) reportLoaded(v *view, pic *picture) {
+	// The source's size: an SVG's in whole points, a bitmap's
+	// pixels, however many it decoded.
+	pw, ph := pic.sourceSize()
+	size := driver.Size{Width: driver.Points(pw), Height: driver.Points(ph)}
+	if pic.vector {
+		size = driver.Size{Width: driver.Points(math.Round(float64(pic.size.Width))),
+			Height: driver.Points(math.Round(float64(pic.size.Height)))}
+	}
+	w.report(v, driver.Event{Kind: driver.EventLoad, ID: v.id, Size: size})
+	w.report(v, driver.Event{Kind: driver.EventLoadEnd, ID: v.id})
+}
+
 // showLoaded makes pic, s's source loaded, what s shows, reports it when
 // report is set and fades it in when fade is and v asks.
 func (w *window) showLoaded(v *view, s *imageSlot, pic *picture, report, fade bool) {
 	s.setPicture(pic)
 	s.asked = max(pic.width, pic.height)
 	if report {
-		// The source's size: an SVG's in whole points, a bitmap's
-		// pixels, however many it decoded.
-		pw, ph := pic.sourceSize()
-		size := driver.Size{Width: driver.Points(pw), Height: driver.Points(ph)}
-		if pic.vector {
-			size = driver.Size{Width: driver.Points(math.Round(float64(pic.size.Width))),
-				Height: driver.Points(math.Round(float64(pic.size.Height)))}
-		}
-		w.report(v, driver.Event{Kind: driver.EventLoad, ID: v.id, Size: size})
-		w.report(v, driver.Event{Kind: driver.EventLoadEnd, ID: v.id})
+		w.reportLoaded(v, pic)
+	}
+	if s == &v.source {
 		if d := v.image.FadeDuration; fade && d > 0 {
 			s.fadeAt, s.fade = time.Now(), d
 			w.fading = append(w.fading, v)

@@ -2008,7 +2008,7 @@ func (w *window) apply(b *driver.MountBatch) {
 		case driver.ItemFrame:
 			oldFrame := v.shownFrame()
 			w.framed(v, it, lb)
-			if v.imagePending {
+			if v.imagePending || v.source.validated || v.placeholder.validated {
 				loads = append(loads, v)
 			}
 			newFrame := v.shownFrame()
