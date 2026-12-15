@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -36,8 +37,13 @@ type picture struct {
 	size driver.Size
 	svg  bool
 	// native holds frames[0].Pix when WIC decoded it outside Go's heap;
-	// nil when pixels are on Go's heap.
-	native *nativePixels
+	// nil when pixels are on Go's heap. cleanup frees it should the
+	// picture become unreachable first.
+	native  *nativePixels
+	cleanup runtime.Cleanup
+	// shared, when set, owns native and frames for every view showing
+	// this decode (picturecache.go).
+	shared *sharedPicture
 }
 
 // animated reports whether the picture has frames to play.
@@ -69,18 +75,18 @@ func (p *picture) frameAt(elapsed time.Duration) (int, bool) {
 // imageSlot is an image view's source or placeholder and what the window
 // keeps for it.
 type imageSlot struct {
-	used  uint64 // the last canvas draw that used this slot
-	bytes int64  // encoded image bytes
-	src   driver.ImageSource
-	load    *imageLoad // the load under way, if any
+	used     uint64 // the last canvas draw that used this slot
+	bytes    int64  // encoded image bytes
+	src      driver.ImageSource
+	load     *imageLoad // the load under way, if any
 	redecode *imageLoad
-	asked   int
-	pic     *picture
+	asked    int
+	pic      *picture
 	// frame is the frame an animation shows, playing since start while
 	// playing is set; ended once it played its loops.
-	frame          int
-	start          time.Time
-	playing, ended bool
+	frame           int
+	start           time.Time
+	playing, ended  bool
 	animation       *animationBitmaps
 	animationFailed *gfx
 	// bitmap is frame as a Direct2D bitmap, tinted with tint, made in
@@ -148,7 +154,7 @@ func (s *imageSlot) showPixels(src driver.ImageSource) {
 	p := src.Pixels
 	w, h := p.Rect.Dx(), p.Rect.Dy()
 	var pix []byte
-	if s.pic != nil && s.pic.native == nil && s.pic.width == w && s.pic.height == h && len(s.pic.frames) == 1 && len(s.pic.frames[0].Pix) == w*h*4 {
+	if s.pic != nil && s.pic.native == nil && s.pic.shared == nil && s.pic.width == w && s.pic.height == h && len(s.pic.frames) == 1 && len(s.pic.frames[0].Pix) == w*h*4 {
 		pix = s.pic.frames[0].Pix
 	} else {
 		s.pic.free()
@@ -251,6 +257,23 @@ func (w *window) load(v *view, s *imageSlot, report bool) {
 	}
 	src := s.src
 	still := v.image.Still
+	key, cacheable := pictureCacheKey(src, still)
+	if cacheable {
+		if pic := pictures.get(key); pic != nil {
+			s.load = nil
+			cancel()
+			s.pic = pic
+			w.play(v, s)
+			if report {
+				size := driver.Size{Width: driver.Points(math.Round(float64(pic.size.Width))),
+					Height: driver.Points(math.Round(float64(pic.size.Height)))}
+				w.report(v, driver.Event{Kind: driver.EventLoad, ID: v.id, Size: size})
+				w.report(v, driver.Event{Kind: driver.EventLoadEnd, ID: v.id})
+			}
+			w.redrawView(v)
+			return
+		}
+	}
 	go func() {
 		var pic *picture
 		var err error
@@ -285,6 +308,9 @@ func (w *window) load(v *view, s *imageSlot, report bool) {
 					w.report(v, driver.Event{Kind: driver.EventLoadEnd, ID: v.id})
 				}
 				return
+			}
+			if cacheable {
+				pic = pictures.put(key, pic)
 			}
 			s.pic.free()
 			s.pic = pic

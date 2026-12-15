@@ -80,11 +80,15 @@ func (n *nativePixels) free() {
 
 func (p *picture) own(n *nativePixels) {
 	p.native = n
-	runtime.AddCleanup(p, func(n *nativePixels) { n.free() }, n)
+	p.cleanup = runtime.AddCleanup(p, func(n *nativePixels) { n.free() }, n)
 }
 
 func (p *picture) free() {
-	if p != nil {
+	switch {
+	case p == nil:
+	case p.shared != nil:
+		p.shared.release()
+	default:
 		p.native.free()
 	}
 }
