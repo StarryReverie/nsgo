@@ -58,6 +58,26 @@ func TestEmojiPickerSearchClearAndSelect(t *testing.T) {
 	})
 }
 
+func TestEmojiPickerSearchFocusWinsOverHover(t *testing.T) {
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		return EmojiPicker{TestID: "emoji"}
+	}, nsgotest.Size(400, 440), nsgotest.Environment(core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop}))
+
+	app.Hover("role:textbox")
+	bar := app.Find("role:textbox").Parent
+	hovered := bar.Style.BorderColor
+	app.Focus("role:textbox")
+	focusedHovered := bar.Style.BorderColor
+	app.HoverOut()
+	focused := app.Find("role:textbox").Parent.Style.BorderColor
+	if hovered == focused {
+		t.Fatalf("hover border %x equals focus border %x, test cannot tell them apart", hovered, focused)
+	}
+	if focusedHovered != focused {
+		t.Fatalf("focused hovered border = %x, want focus border %x", focusedHovered, focused)
+	}
+}
+
 func TestEmojiPickerCategoriesSkinToneAndLocales(t *testing.T) {
 	i18n.SetApp(i18n.NewCatalog("en", "zh-Hans"))
 	defer i18n.SetApp(nil)

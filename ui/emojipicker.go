@@ -80,6 +80,7 @@ func (p EmojiPicker) Render(cx *core.Scope) core.Node {
 	if ref == nil {
 		ref = new(base.EmojiPickerRef)
 	}
+	searchFocused := core.NewSignal(cx, false)
 
 	clearBtn := core.Show{
 		When: func() bool { return ref.Query() != "" && !isDisabled(p.Disabled) },
@@ -178,16 +179,32 @@ func (p EmojiPicker) Render(cx *core.Scope) core.Node {
 			Transition:   quick,
 		},
 		SearchBarStyleFunc: func() core.Style {
-			return core.Style{
+			st := core.Style{
 				Background:  colors.Field(),
 				BorderColor: colors.FieldBorder(),
-				Hover:       &core.Style{BorderColor: Mix(colors.FieldBorder(), colors.Text(), 0.25)},
 				FocusWithin: &core.Style{BorderColor: colors.Accent()},
 			}
+			if !searchFocused.Get() {
+				st.Hover = &core.Style{BorderColor: Mix(colors.FieldBorder(), colors.Text(), 0.25)}
+			}
+			return st
 		},
 		SearchPrefix: Icon(lucide.Search, 14, colors.Muted),
 		SearchSuffix: clearBtn,
 		SearchField: func(in core.Input) core.Node {
+			onFocus, onBlur := in.OnFocus, in.OnBlur
+			in.OnFocus = func() {
+				searchFocused.Set(true)
+				if onFocus != nil {
+					onFocus()
+				}
+			}
+			in.OnBlur = func() {
+				searchFocused.Set(false)
+				if onBlur != nil {
+					onBlur()
+				}
+			}
 			in.Style = TypeBody.Merge(core.Style{
 				FlexGrow:    1,
 				FlexShrink:  core.Shrink(1),
