@@ -206,7 +206,7 @@ func viewSnapshotCallback(widget, snapshot uintptr) {
 }
 
 // viewContainsCallback picks a view inside its frame, unless it is
-// hidden.
+// hidden or clipped out by an ancestor.
 func viewContainsCallback(widget uintptr, x, y float64) int32 {
 	r, ok := lookupWidget(widget)
 	if !ok {
@@ -220,7 +220,10 @@ func viewContainsCallback(widget uintptr, x, y float64) int32 {
 		return 0
 	}
 	f := v.shownFrame()
-	return boolInt(x >= 0 && y >= 0 && x < float64(f.Size.Width) && y < float64(f.Size.Height))
+	if x < 0 || y < 0 || x >= float64(f.Size.Width) || y >= float64(f.Size.Height) {
+		return 0
+	}
+	return boolInt(v.reachesThroughAncestors(driver.Point{X: driver.Points(x), Y: driver.Points(y)}))
 }
 
 // newViewWidget makes an NsgoView for v (nil: the surface) and keeps a

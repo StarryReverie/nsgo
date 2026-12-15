@@ -59,6 +59,19 @@ func (v *view) contentPoint(p driver.Point) driver.Point {
 	return p
 }
 
+// viewportPoint maps a point p in v's content back into its viewport, the
+// inverse of contentPoint.
+func (v *view) viewportPoint(p driver.Point) driver.Point {
+	if z := v.zoomScale(); z != 1 {
+		zp := driver.Points(z)
+		p.X *= zp
+		p.Y *= zp
+	}
+	p.X -= v.offset.X
+	p.Y -= v.offset.Y
+	return p
+}
+
 // configureScrollZoom updates v's zoom state after v.scroll changed from old.
 func (w *window) configureScrollZoom(v *view, old *driver.ScrollConfig) {
 	c := &v.scroll
