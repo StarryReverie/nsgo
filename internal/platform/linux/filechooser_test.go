@@ -67,3 +67,32 @@ func TestPortalChooserOptions(t *testing.T) {
 		t.Errorf("missing folder: got %s", got)
 	}
 }
+
+func TestPortalSaveOptions(t *testing.T) {
+	got := portalSaveOptions(driver.SaveRequest{
+		Name:      "example.crychic_theme.yaml",
+		Types:     []string{".crychic_theme.yaml"},
+		TypesName: "Crychic Theme",
+	})
+	want := []string{
+		"'current_name': <'example.crychic_theme.yaml'>",
+		"'filters': <[('Crychic Theme', [(uint32 0, '*.crychic_theme.yaml')]), ('All files', [(uint32 0, '*')])] >",
+		"'current_filter': <('Crychic Theme', [(uint32 0, '*.crychic_theme.yaml')])>",
+	}
+	want[1] = "'filters': <[('Crychic Theme', [(uint32 0, '*.crychic_theme.yaml')]), ('All files', [(uint32 0, '*')])]" + ">"
+	if !slices.Equal(got, want) {
+		t.Fatalf("explicit types:\n got: %q\nwant: %q", got, want)
+	}
+	fallback := portalSaveOptions(driver.SaveRequest{Name: "report.zip"})
+	wantFallback := []string{
+		"'current_name': <'report.zip'>",
+		"'filters': <[('Files', [(uint32 0, '*.zip')]), ('All files', [(uint32 0, '*')])]" + ">",
+		"'current_filter': <('Files', [(uint32 0, '*.zip')])>",
+	}
+	if !slices.Equal(fallback, wantFallback) {
+		t.Fatalf("fallback ext:\n got: %q\nwant: %q", fallback, wantFallback)
+	}
+	if plain := portalSaveOptions(driver.SaveRequest{Name: "README"}); !slices.Equal(plain, []string{"'current_name': <'README'>"}) {
+		t.Fatalf("no ext: got %q", plain)
+	}
+}

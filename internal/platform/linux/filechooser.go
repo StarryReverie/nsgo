@@ -3,6 +3,7 @@
 package linux
 
 import (
+	"fmt"
 	"net/url"
 	"os"
 	"strings"
@@ -373,11 +374,33 @@ func (w *window) portalPickDirectories(r driver.DirectoriesRequest, id uint32) {
 // portalSaveFile asks the FileChooser portal where to save r, then writes
 // it there off the main thread, checking a preflight once as a one-shot
 // chooser does.
-func (w *window) portalSaveFile(r driver.SaveRequest, id uint32) {
+func portalSaveOptions(r driver.SaveRequest) []string {
 	var extra []string
 	if r.Name != "" {
 		extra = append(extra, "'current_name': <"+portalQuote(r.Name)+">")
 	}
+	var rules []string
+	for _, t := range r.SaveFilterTypes() {
+		if ext, ok := strings.CutPrefix(t, "."); ok && ext != "" {
+			rules = append(rules, "(uint32 0, "+portalQuote("*."+ext)+")")
+		} else if t != "" {
+			rules = append(rules, "(uint32 1, "+portalQuote(t)+")")
+		}
+	}
+	if len(rules) > 0 {
+		name := r.TypesName
+		if name == "" {
+			name = "Files"
+		}
+		cur := fmt.Sprintf("(%s, [%s])", portalQuote(name), strings.Join(rules, ", "))
+		filters := fmt.Sprintf("[%s, ('All files', [(uint32 0, '*')])]", cur)
+		extra = append(extra, "'filters': <"+filters+">", "'current_filter': <"+cur+">")
+	}
+	return extra
+}
+
+func (w *window) portalSaveFile(r driver.SaveRequest, id uint32) {
+	extra := portalSaveOptions(r)
 	w.choosePortalFiles("SaveFile", "", func(token string) string {
 		return portalChooserOptions(token, "", r.Start, extra...)
 	}, func(paths []string, why string) {

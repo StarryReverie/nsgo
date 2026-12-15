@@ -734,9 +734,9 @@ func TestSaveFile(t *testing.T) {
 	if answered != 1 || !saved || savedAt != "/chosen/download.bin" || saveErr != nil {
 		t.Fatalf("saved = %v at %q, %v", saved, savedAt, saveErr)
 	}
-	cx.SaveFile(SaveOptions{Name: "../notes/a.txt", Data: []byte("hi"), Start: "relative"}, save)
+	cx.SaveFile(SaveOptions{Name: "../notes/a.txt", Data: []byte("hi"), Start: "relative", Types: []string{" .crychic_theme.yaml ", "yaml"}, TypesName: "Theme"}, save)
 	it = command(h.commit(), driver.ItemSaveFile)
-	if it.Save().Name != "a.txt" || it.Save().MIME != "text/plain" || it.Save().Start != "" {
+	if it.Save().Name != "a.txt" || it.Save().MIME != "text/plain" || it.Save().Start != "" || it.Save().TypesName != "Theme" || !slices.Equal(it.Save().Types, []string{".crychic_theme.yaml", ".yaml"}) {
 		t.Fatalf("save = %+v", it.Save())
 	}
 	h.tree.Dispatch(driver.Event{Kind: driver.EventFiles, Count: it.Count})

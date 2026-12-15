@@ -59,6 +59,7 @@ var (
 	gtkFileFilterNew                          func() uintptr
 	gtkFileFilterSetName                      func(filter uintptr, name *byte)
 	gtkFileFilterAddSuffix                    func(filter uintptr, suffix *byte)
+	gtkFileFilterAddPattern                   func(filter uintptr, pattern *byte)
 	gtkFileFilterAddMIMEType                  func(filter uintptr, mime *byte)
 	gtkFileDialogSetInitialName               func(dialog uintptr, name *byte)
 	gtkFileDialogSave                         func(dialog, parent, cancellable, callback, data uintptr)
@@ -120,6 +121,7 @@ func bindSystem() {
 	gtk(&gtkFileFilterNew, "gtk_file_filter_new")
 	gtk(&gtkFileFilterSetName, "gtk_file_filter_set_name")
 	gtk(&gtkFileFilterAddSuffix, "gtk_file_filter_add_suffix")
+	gtk(&gtkFileFilterAddPattern, "gtk_file_filter_add_pattern")
 	gtk(&gtkFileFilterAddMIMEType, "gtk_file_filter_add_mime_type")
 	gtk(&gtkFileDialogSetInitialName, "gtk_file_dialog_set_initial_name")
 	gtk(&gtkFileDialogSave, "gtk_file_dialog_save")
@@ -439,20 +441,7 @@ func (w *window) showPickFiles(r driver.FilesRequest, id uint32) {
 		return
 	}
 	configureFileDialog(dialog, r.Title, r.Button, r.Start)
-	if len(r.Types) > 0 {
-		filter := gtkFileFilterNew()
-		name := r.TypesName
-		if name == "" {
-			name = "Files"
-		}
-		gtkFileFilterSetName(filter, cstr(name))
-		for _, t := range r.Types {
-			if ext, ok := strings.CutPrefix(t, "."); ok {
-				gtkFileFilterAddSuffix(filter, cstr(ext))
-			} else {
-				gtkFileFilterAddMIMEType(filter, cstr(t))
-			}
-		}
+	if filter := gtkFileFilterFor(r.Types, r.TypesName); filter != 0 {
 		gtkFileDialogSetDefaultFilter(dialog, filter)
 		gObjectUnref(filter)
 	}
@@ -551,6 +540,29 @@ func dialogStartFolder(start string) uintptr {
 	return 0
 }
 
+func gtkFileFilterFor(types []string, name string) uintptr {
+	if len(types) == 0 {
+		return 0
+	}
+	filter := gtkFileFilterNew()
+	if name == "" {
+		name = "Files"
+	}
+	gtkFileFilterSetName(filter, cstr(name))
+	for _, t := range types {
+		if ext, ok := strings.CutPrefix(t, "."); ok {
+			if strings.Contains(ext, ".") {
+				gtkFileFilterAddPattern(filter, cstr("*."+ext))
+			} else {
+				gtkFileFilterAddSuffix(filter, cstr(ext))
+			}
+		} else {
+			gtkFileFilterAddMIMEType(filter, cstr(t))
+		}
+	}
+	return filter
+}
+
 // showSaveFile shows GtkFileDialog's save dialog suggesting r's name, then
 // writes the file where the user chose off the main thread.
 func (w *window) showSaveFile(r driver.SaveRequest, id uint32) {
@@ -569,6 +581,10 @@ func (w *window) showSaveDialog(r driver.SaveRequest, id uint32) {
 	}
 	gtkFileDialogSetModal(dialog, 1)
 	configureFileDialog(dialog, "", "", r.Start)
+	if filter := gtkFileFilterFor(r.SaveFilterTypes(), r.TypesName); filter != 0 {
+		gtkFileDialogSetDefaultFilter(dialog, filter)
+		gObjectUnref(filter)
+	}
 	gtkFileDialogSetInitialName(dialog, cstr(r.Name))
 	gtkFileDialogSave(dialog, w.toplevel(), 0, cbAsync, async(func(source, result uintptr) {
 		var gerr uintptr

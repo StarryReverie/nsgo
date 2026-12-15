@@ -876,23 +876,33 @@ type PickFilesOptions struct {
 	Start  string
 }
 
-// request is o as the platform carries it out.
-func (o PickFilesOptions) request() driver.FilesRequest {
-	r := driver.FilesRequest{Limit: pickLimit(o.Multiple, o.Limit), Title: o.Title, Button: o.Button, TypesName: o.TypesName, Start: o.Start}
-	for _, t := range o.Types {
+func normalizeFileTypes(types []string) []string {
+	var out []string
+	for _, t := range types {
 		t = strings.ToLower(strings.TrimSpace(t))
 		switch {
 		case t == "*" || t == "*/*" || t == ".*":
-			r.Types = nil
-			return r
+			return nil
 		case t == "":
 			continue
 		case !strings.HasPrefix(t, ".") && !strings.Contains(t, "/"):
 			t = "." + t
 		}
-		r.Types = append(r.Types, t)
+		out = append(out, t)
 	}
-	return r
+	return out
+}
+
+// request is o as the platform carries it out.
+func (o PickFilesOptions) request() driver.FilesRequest {
+	return driver.FilesRequest{
+		Limit:     pickLimit(o.Multiple, o.Limit),
+		Title:     o.Title,
+		Button:    o.Button,
+		TypesName: o.TypesName,
+		Start:     o.Start,
+		Types:     normalizeFileTypes(o.Types),
+	}
 }
 
 // PickFiles shows the system's file picker and calls done with the files
@@ -1053,6 +1063,10 @@ type SaveOptions struct {
 	Name string
 	// MIME is its media type; Name's extension says when empty.
 	MIME string
+	// Types and TypesName set the save dialog's file-type filter on desktops;
+	// empty derives a filter from Name's extension when it has one.
+	Types     []string
+	TypesName string
 	// Start is the absolute path of an existing folder to open in the save
 	// dialog on macOS, Windows, Linux and iOS. An empty or unusable path
 	// leaves the choice to the system.
@@ -1150,6 +1164,10 @@ func (cx *Scope) saveFile(o SaveOptions, done func(saved bool, path string, err 
 		}
 	}
 	r := driver.SaveRequest{Photo: photo, ChooseOnly: chooseOnly, Name: o.Name, MIME: o.MIME, Path: o.Path, Data: o.Data, Preflight: o.Preflight || o.Accept != nil}
+	if !photo {
+		r.Types = normalizeFileTypes(o.Types)
+		r.TypesName = o.TypesName
+	}
 	if filepath.IsAbs(o.Start) {
 		r.Start = o.Start
 	}

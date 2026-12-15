@@ -321,6 +321,9 @@ type SaveRequest struct {
 	// ChooseOnly answers the chosen destination without writing to it, on
 	// platforms whose save dialog returns a file path.
 	ChooseOnly bool
+	// Types and TypesName filter the save dialog on desktops.
+	Types     []string
+	TypesName string
 }
 
 const (
@@ -330,6 +333,18 @@ const (
 	SavePreflightTimedOut = "the app did not approve the save before the deadline"
 	NoSavePreflight       = "this platform cannot check a destination before saving"
 )
+
+// SaveFilterTypes returns r.Types when set, else the lower-case extension
+// of r.Name when it has one.
+func (r SaveRequest) SaveFilterTypes() []string {
+	if len(r.Types) > 0 {
+		return r.Types
+	}
+	if ext := strings.ToLower(filepath.Ext(r.Name)); ext != "" && ext != "." {
+		return []string{ext}
+	}
+	return nil
+}
 
 // Open opens what r saves.
 func (r SaveRequest) Open() (io.ReadCloser, error) {

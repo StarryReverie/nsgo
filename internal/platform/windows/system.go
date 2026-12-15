@@ -623,7 +623,7 @@ func (w *window) saveFile(r driver.SaveRequest, id uint32) {
 		if r.Preflight {
 			preflight = &saveDialogPreflight{w: w, id: id}
 		}
-		path, err := w.saveDialog(r.Name, r.Start, preflight)
+		path, err := w.saveDialog(r, preflight)
 		if !w.modalAlive() {
 			return
 		}
@@ -1219,7 +1219,28 @@ func (w *window) folderDialog(r driver.DirectoriesRequest) ([]string, error) {
 
 // saveDialog suggests name, opens at start when it exists, and asks
 // before replacing a file. It returns an empty path when cancelled.
-func (w *window) saveDialog(name, start string, preflight *saveDialogPreflight) (string, error) {
+func saveFilterSpecs(r driver.SaveRequest) []comFilterSpec {
+	var patterns []string
+	for _, t := range r.SaveFilterTypes() {
+		if ext, ok := strings.CutPrefix(t, "."); ok && ext != "" {
+			patterns = append(patterns, "*."+ext)
+		}
+	}
+	if len(patterns) == 0 {
+		return []comFilterSpec{{name: wide("All files"), pattern: wide("*.*")}}
+	}
+	name := r.TypesName
+	if name == "" {
+		name = "Files"
+	}
+	return []comFilterSpec{
+		{name: wide(name), pattern: wide(strings.Join(patterns, ";"))},
+		{name: wide("All files"), pattern: wide("*.*")},
+	}
+}
+
+func (w *window) saveDialog(r driver.SaveRequest, preflight *saveDialogPreflight) (string, error) {
+	name, start := r.Name, r.Start
 	if err := initCOM(); err != nil {
 		return "", err
 	}
@@ -1235,8 +1256,8 @@ func (w *window) saveDialog(name, start string, preflight *saveDialogPreflight) 
 	if hr := dialog.call(fileDialogSetOptions, uintptr(options)); failed(hr) {
 		return "", hresultError("save dialog options", hr)
 	}
-	filter := comFilterSpec{name: wide("All files"), pattern: wide("*.*")}
-	if hr := dialog.call(fileDialogSetFileTypes, 1, uintptr(unsafe.Pointer(&filter))); failed(hr) {
+	filters := saveFilterSpecs(r)
+	if hr := dialog.call(fileDialogSetFileTypes, uintptr(len(filters)), uintptr(unsafe.Pointer(&filters[0]))); failed(hr) {
 		return "", hresultError("save dialog types", hr)
 	}
 	if hr := dialog.call(fileDialogSetFileName, uintptr(unsafe.Pointer(wide(name)))); failed(hr) {
