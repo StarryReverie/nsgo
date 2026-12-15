@@ -317,7 +317,7 @@ func TestMakeDecodedKey(t *testing.T) {
 		t.Fatal("empty URI should not produce a cache key")
 	}
 	if _, ok := makeDecodedKey(driver.ImageSource{URI: "a.png", Data: []byte{1}}, baseReq); ok {
-		t.Fatal("inline Data source should not produce a cache key")
+		t.Fatal("mixed URI and Data should not produce a cache key")
 	}
 	if _, ok := makeDecodedKey(driver.ImageSource{URI: "a.png", Pixels: image.NewRGBA(image.Rect(0, 0, 1, 1))}, baseReq); ok {
 		t.Fatal("Pixels source should not produce a cache key")
@@ -437,6 +437,11 @@ func TestDecodedImageCacheLRUEvictionAndLimit(t *testing.T) {
 }
 
 func TestImageViewDecodedCacheHitAndEvents(t *testing.T) {
+	testDecodedCacheHit(t, driver.ImageSource{URI: "asset:/cached-sample.png"})
+	testDecodedCacheHit(t, driver.ImageSource{Data: []byte{1, 2, 3}})
+}
+
+func testDecodedCacheHit(t *testing.T, src driver.ImageSource) {
 	savedLimit := decodedCache.limit
 	SetImageCacheLimit(driver.DefaultImageCacheLimit)
 	decodedCache.clear()
@@ -445,11 +450,17 @@ func TestImageViewDecodedCacheHitAndEvents(t *testing.T) {
 		SetImageCacheLimit(savedLimit)
 	}()
 
-	src := driver.ImageSource{URI: "asset:/cached-sample.png"}
 	req := request{mode: driver.Contain, view: CGSize{Width: 64, Height: 32}, ratio: 2, scale: 1}
 	key, ok := makeDecodedKey(src, req)
 	if !ok {
 		t.Fatal("expected cache key")
+	}
+	if len(src.Data) > 0 {
+		other, ok := makeDecodedKey(driver.ImageSource{Data: []byte{1, 2, 4}}, req)
+		if !ok || other == key {
+			t.Fatal("different inline images share a key")
+		}
+		src.Data = append([]byte(nil), src.Data...)
 	}
 	d := makeTestCGImage(t, 64, 32)
 	decodedCache.put(key, d)

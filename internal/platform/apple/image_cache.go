@@ -4,6 +4,7 @@ package apple
 
 import (
 	"container/list"
+	"hash/maphash"
 	"math"
 	"os"
 	"sync"
@@ -16,6 +17,8 @@ const decodedCacheMaxEntries = 256
 
 type decodedCacheKey struct {
 	uri      string
+	dataHash uint64
+	dataLen  int
 	version  uint64
 	mode     driver.ResizeMode
 	sampling driver.ImageSampling
@@ -55,6 +58,7 @@ func newDecodedImageCache(limit int64) *decodedImageCache {
 	}
 }
 
+var decodedDataSeed = maphash.MakeSeed()
 var decodedCache = newDecodedImageCache(driver.DefaultImageCacheLimit)
 
 func bucketPixels(points, ratio float64) int {
@@ -66,7 +70,8 @@ func bucketPixels(points, ratio float64) int {
 }
 
 func makeDecodedKey(src driver.ImageSource, r request) (decodedCacheKey, bool) {
-	if src.URI == "" || src.Compressed != nil || src.Pixels != nil || src.Offscreen != nil || len(src.Data) > 0 || driver.ImageSourceCheck(src) != nil {
+	hasURI, hasData := src.URI != "", len(src.Data) > 0
+	if hasURI == hasData || src.Compressed != nil || src.Pixels != nil || src.Offscreen != nil || driver.ImageSourceCheck(src) != nil {
 		return decodedCacheKey{}, false
 	}
 	if r.blur > 0 {
@@ -77,6 +82,10 @@ func makeDecodedKey(src driver.ImageSource, r request) (decodedCacheKey, bool) {
 		version:  src.Version,
 		sampling: r.sampling,
 		still:    r.still,
+	}
+	if hasData {
+		key.dataLen = len(src.Data)
+		key.dataHash = maphash.Bytes(decodedDataSeed, src.Data)
 	}
 	if r.sampling == driver.ImageSamplingNearest {
 		return key, true
