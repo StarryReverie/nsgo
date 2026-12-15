@@ -2008,6 +2008,9 @@ func (w *window) apply(b *driver.MountBatch) {
 		case driver.ItemFrame:
 			oldFrame := v.shownFrame()
 			w.framed(v, it, lb)
+			if v.imagePending {
+				loads = append(loads, v)
+			}
 			newFrame := v.shownFrame()
 			resized := newFrame.Size != oldFrame.Size
 			inv := classifyFrameInvalidation(oldFrame, newFrame)
@@ -2093,6 +2096,9 @@ func (w *window) apply(b *driver.MountBatch) {
 			oldStop := v.focusStopSelf()
 			oldHover := hover.Follows(v.events)
 			w.setEvents(v, it.Events)
+			if v.imagePending {
+				loads = append(loads, v)
+			}
 			w.accessChanged(v)
 			if v.focusStopSelf() != oldStop {
 				focusSingles = append(focusSingles, v)
@@ -2158,7 +2164,7 @@ func (w *window) apply(b *driver.MountBatch) {
 		case driver.ItemFocus, driver.ItemBlur:
 			focus = append(focus, focusChange{v, it.Kind == driver.ItemFocus})
 		case driver.ItemImage:
-			if fn, ok := linuxImages.Get(); ok && fn(w, v, it.Image()) {
+			if fn, ok := linuxImages.Get(); ok && (fn(w, v, it.Image()) || v.imagePending) {
 				loads = append(loads, v)
 			}
 			w.changed(v)
@@ -2284,6 +2290,10 @@ func (w *window) apply(b *driver.MountBatch) {
 	}
 	for _, v := range loads {
 		if !v.deleted {
+			v.imagePending = v.waitForImageLayout()
+			if v.imagePending {
+				continue
+			}
 			w.load(v, &v.placeholder, false)
 			w.load(v, &v.source, true)
 		}

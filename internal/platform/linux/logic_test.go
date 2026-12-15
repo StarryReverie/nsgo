@@ -2262,6 +2262,43 @@ func TestOverlayPopupBlocksClickThroughAndFindsPopupInput(t *testing.T) {
 	}
 }
 
+func TestImageWaitsForLayoutAcrossBatches(t *testing.T) {
+	picturesBefore := pictures
+	pictures = &pictureCache{entries: map[pictureKey]*pictureEntry{}}
+	defer func() { pictures = picturesBefore }()
+	v := &view{id: 1, kind: driver.KindImage}
+	w := &window{views: []*view{nil, v}}
+	w.animator = driver.NewAnimator(nil)
+	w.EnableImages()
+	src := driver.ImageSource{Data: []byte(t.Name())}
+	cfg := &driver.ImageConfig{Source: src}
+	w.apply(&driver.MountBatch{Items: []driver.MountItem{{Kind: driver.ItemImage, ID: 1, Payload: cfg}}})
+	defer v.source.reset(driver.ImageSource{})
+	if v.source.load != nil || v.source.pic != nil {
+		t.Fatal("started a full-size decode before layout")
+	}
+	size := driver.Size{Width: 32, Height: 32}
+	r := w.decodeRequest(v, &v.source)
+	r.view = size
+	key, ok := pictureCacheKey(src, r)
+	if !ok {
+		t.Fatal("uncacheable source")
+	}
+	pic := pictures.put(key, &picture{width: 32, height: 32})
+	w.apply(&driver.MountBatch{Items: []driver.MountItem{{Kind: driver.ItemFrame, ID: 1, Frame: driver.Bounds{Size: size}}}})
+	if v.source.pic == nil || v.source.pic.data != pic.data {
+		t.Fatal("first layout did not load the view-sized picture")
+	}
+}
+
+func TestImageLoadCanSupplyLayout(t *testing.T) {
+	v := &view{events: 1 << driver.EventLoad}
+	v.source.src = driver.ImageSource{URI: "asset:photo.png"}
+	if v.waitForImageLayout() {
+		t.Fatal("OnLoad cannot size the view if loading waits for layout")
+	}
+}
+
 func TestImageStillOptionReloadsAndDecodesFirstFrame(t *testing.T) {
 	pal := color.Palette{color.RGBA{R: 255, A: 255}, color.RGBA{G: 255, A: 255}}
 	g := &gif.GIF{}

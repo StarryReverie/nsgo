@@ -214,6 +214,16 @@ func (w *window) setImage(v *view, c *driver.ImageConfig) bool {
 	return changed
 }
 
+// An image can mount a batch before its frame. Loading it then decodes
+// every frame at source resolution. Load callbacks may supply the layout
+// itself, so keep observable loads eager.
+func (v *view) waitForImageLayout() bool {
+	const callbacks driver.EventMask = 1<<driver.EventLoadStart | 1<<driver.EventProgress |
+		1<<driver.EventLoad | 1<<driver.EventError | 1<<driver.EventLoadEnd
+	return (v.frame.Size.Width <= 0 || v.frame.Size.Height <= 0) && v.events&callbacks == 0 &&
+		v.image.Sampling != driver.ImageSamplingNearest && (!v.source.empty() || !v.placeholder.empty())
+}
+
 // load fetches and decodes s's source on a goroutine of its own and hands
 // the picture to the window thread. Only the source, not the placeholder,
 // reports its loading. A bitmap decodes no larger than v shows it, as

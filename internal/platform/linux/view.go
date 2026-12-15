@@ -107,6 +107,7 @@ type view struct {
 	// An image view's configuration, source and placeholder.
 	image               driver.ImageConfig
 	source, placeholder imageSlot
+	imagePending        bool
 
 	// A canvas's drawing, and what of it must be drawn again.
 	drawing *driver.Drawing
