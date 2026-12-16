@@ -119,6 +119,14 @@ func (t *Tree) mountImage(cx *Scope, parent *node, v Image) {
 			}
 		})
 	}
+	if v.StillFunc != nil {
+		cx.renderEffect(func() {
+			if still := v.StillFunc(); still != n.image.config.Still {
+				n.image.config.Still = still
+				t.mark(n)
+			}
+		})
+	}
 }
 
 func alphaThreshold(value float32) float32 {

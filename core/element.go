@@ -1038,6 +1038,9 @@ type Image struct {
 	// Still decodes only the first frame of animated images (GIF, WebP,
 	// APNG) and attaches no frame animation.
 	Still bool
+	// StillFunc, when set, is read instead of Still and followed as it
+	// changes, so an image reused for another picture switches in place.
+	StillFunc func() bool
 	// HitTestAlpha is the minimum picture opacity, from 0 to 1, at which
 	// a painted window takes the pointer on macOS and Windows. Zero
 	// counts the whole image view.

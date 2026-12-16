@@ -661,3 +661,26 @@ func TestImageStillOptionPropagatesAndToggles(t *testing.T) {
 		t.Fatalf("restored ImageConfig = %+v, want Still=true", restored)
 	}
 }
+
+func TestImageStillFuncSwitchesInPlace(t *testing.T) {
+	var still *Signal[bool]
+	h := newHost(t, Size{Width: 200, Height: 200}, func(cx *Scope) Node {
+		still = NewSignal(cx, true)
+		return View{Children: []Node{
+			Image{TestID: "img", Source: Src("https://x/anim.gif"), StillFunc: still.Get, Style: Style{Width: Pt(50), Height: Pt(50)}},
+		}}
+	})
+	b := h.commit()
+	id := h.find("img").id
+	if cfg := pixelsItem(b, id); cfg == nil || !cfg.Still {
+		t.Fatalf("initial ImageConfig = %+v, want Still=true", cfg)
+	}
+	still.Set(false)
+	b2 := h.commit()
+	if h.find("img").id != id {
+		t.Fatal("StillFunc rebuilt the image instead of updating it")
+	}
+	if cfg := pixelsItem(b2, id); cfg == nil || cfg.Still {
+		t.Fatalf("toggled ImageConfig = %+v, want Still=false", cfg)
+	}
+}
