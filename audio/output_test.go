@@ -75,6 +75,12 @@ func TestOutputDevicesAndSelection(t *testing.T) {
 		t.Fatalf("reactive OutputDevices effect ran %d times, want >= 2", reactiveRuns)
 	}
 
+	runs := reactiveRuns
+	app.SetAudioOutputDevices(slices.Clone(initial))
+	if len(seen) != 1 || reactiveRuns != runs {
+		t.Fatalf("unchanged device list woke readers: handler calls %d, effect runs %d, want 1 and %d", len(seen), reactiveRuns, runs)
+	}
+
 	var setErr, badErr, resetErr error
 	app.PostTest(func() {
 		got := audio.OutputDevices(root)

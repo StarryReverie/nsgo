@@ -268,6 +268,9 @@ type audioState struct {
 	// pushedOutputDevices stores the last backend-pushed device snapshot (used on Android and nsgotest).
 	pushedOutputDevices []AudioOutputDevice
 	hasPushedDevices    bool
+	// lastOutputDevices is the list readers last saw; a change event that leaves it equal wakes no one.
+	lastOutputDevices    []AudioOutputDevice
+	hasLastOutputDevices bool
 	// outputDevice is the preferred output device ID for sounds and players; outputDeviceTrees tracks synced surfaces.
 	outputDevice      string
 	outputDeviceTrees map[*Tree]string

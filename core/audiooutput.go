@@ -355,11 +355,16 @@ func (st *audioState) handleOutputDevicesChanged(pushed []driver.AudioOutputDevi
 		st.pushedOutputDevices = fromDriverOutputDevices(pushed)
 		st.hasPushedDevices = true
 	}
+	devices := st.snapshotOutputDevices(st.rt.tree)
+	// Backends report any HAL device change, such as macOS voice processing adding a hidden aggregate device, even when the output list stays the same.
+	if st.rt.tree != nil && st.hasLastOutputDevices && slices.Equal(devices, st.lastOutputDevices) {
+		return
+	}
+	st.lastOutputDevices, st.hasLastOutputDevices = devices, st.rt.tree != nil
 	st.outputDevicesRev.Set(st.outputDevicesRev.GetUntracked() + 1)
 	if st.rt.tree == nil || len(st.outputDeviceHandlers) == 0 {
 		return
 	}
-	devices := st.snapshotOutputDevices(st.rt.tree)
 	for _, h := range slices.Clone(st.outputDeviceHandlers) {
 		if !h.owner.Disposed() {
 			list := slices.Clone(devices)
