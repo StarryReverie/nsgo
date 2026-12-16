@@ -2448,6 +2448,37 @@ func TestPressOutsideConsumesPrimaryClickDown(t *testing.T) {
 	if !sawAnchorPress {
 		t.Fatalf("anchor click events = %+v, want EventPress on anchorBtn", events)
 	}
+
+	// 4. A press inside a submenu above an open menu is not absorbed by the menu.
+	events = nil
+	popup.props.OverlayAnchor = driver.Bounds{}
+	submenu := &view{
+		id: 5, kind: driver.KindView, parent: root, style: visible,
+		frame: driver.Bounds{Origin: driver.Point{X: 320, Y: 200}, Size: driver.Size{Width: 120, Height: 120}},
+	}
+	item := &view{
+		id: 6, kind: driver.KindView, parent: submenu, style: visible,
+		events: 1<<driver.EventPress | 1<<driver.EventPressDown,
+		frame:  driver.Bounds{Origin: driver.Point{X: 10, Y: 10}, Size: driver.Size{Width: 80, Height: 30}},
+	}
+	submenu.children = []*view{item}
+	root.children = append(root.children, submenu)
+	w.views = append(w.views, submenu, item)
+	submenuPt := driver.Point{X: 340, Y: 220}
+	if w.pressOutsideConsumes(submenuPt) {
+		t.Fatal("pressOutsideConsumes(submenuPt) = true, want false inside submenu")
+	}
+	w.pointerDown(submenuPt, 1, 0, 0, 1)
+	w.pointerUp(submenuPt)
+	var sawItemPress bool
+	for _, ev := range events {
+		if ev.Kind == driver.EventPress && ev.ID == item.id {
+			sawItemPress = true
+		}
+	}
+	if !sawItemPress {
+		t.Fatalf("submenu click events = %+v, want EventPress on submenu item", events)
+	}
 }
 
 func TestScrollbarDragSuppressesHoverAndMouseMove(t *testing.T) {

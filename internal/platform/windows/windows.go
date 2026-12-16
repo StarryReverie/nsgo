@@ -3081,35 +3081,82 @@ func (w *window) edgeColor() driver.Color {
 	return c
 }
 
+// pressOutsideHit reports whether a press at at falls outside overlay v (so v
+// should hear EventPressOutside) and whether v absorbs that press (it does not
+// absorb presses on its own anchor, which handles its own toggle click).
+func (w *window) pressOutsideHit(v *view, at driver.Point) (notify, consume bool) {
+	if v == nil || v.deleted || !v.events.Has(driver.EventPressOutside) {
+		return false, false
+	}
+	for p := v; p != nil; p = p.parent {
+		if p.style.Hidden {
+			return false, false
+		}
+	}
+	if _, shown := w.surfaceBounds(v); !shown {
+		return false, false
+	}
+	if (driver.Bounds{Size: v.frame.Size}).Contains(v.surfacePoint(at)) {
+		return false, false
+	}
+	anchor := v.props.OverlayAnchor
+	onAnchor := anchor.Size.Width > 0 && anchor.Size.Height > 0 && anchor.Contains(at)
+	return true, !onAnchor
+}
+
 // pressOutside reports a press at x, y in the client area to each view
 // that asks for presses outside it and does not contain the point, returning
 // whether any overlay absorbed the press (excluding clicks on its OverlayAnchor).
+// A press on an overlay above it, such as a submenu of an open menu, reaches
+// that overlay instead.
 func (w *window) pressOutside(x, y int32) bool {
 	at := w.point(x, y)
+	root := w.view(w.root)
+	var top *view
+	if root != nil {
+		top = viewAt(root, at, func(*view) bool { return true })
+	}
 	consumed := false
 	for _, v := range w.views {
-		if v == nil || v.deleted || !v.events.Has(driver.EventPressOutside) {
+		notify, consume := w.pressOutsideHit(v, at)
+		if !notify {
 			continue
 		}
-		hidden := false
-		for p := v; p != nil; p = p.parent {
-			if p.style.Hidden {
-				hidden = true
-				break
-			}
+		if consume && !aboveInTree(v, top) {
+			consumed = true
 		}
-		if hidden {
-			continue
-		}
-		if _, shown := w.surfaceBounds(v); shown && !(driver.Bounds{Size: v.frame.Size}).Contains(v.surfacePoint(at)) {
-			anchor := v.props.OverlayAnchor
-			if !(anchor.Size.Width > 0 && anchor.Size.Height > 0 && anchor.Contains(at)) {
-				consumed = true
-			}
-			w.engine.Dispatch(driver.Event{Kind: driver.EventPressOutside, ID: v.id, Point: at})
-		}
+		w.engine.Dispatch(driver.Event{Kind: driver.EventPressOutside, ID: v.id, Point: at})
 	}
 	return consumed
+}
+
+// aboveInTree reports whether b is drawn above a: it is in a sibling that
+// comes after a's among their common ancestor's children.
+func aboveInTree(a, b *view) bool {
+	if a == nil || b == nil || a == b {
+		return false
+	}
+	var ap, bp []*view
+	for n := a; n != nil; n = n.parent {
+		ap = append(ap, n)
+	}
+	for n := b; n != nil; n = n.parent {
+		bp = append(bp, n)
+	}
+	i, j := len(ap)-1, len(bp)-1
+	for i >= 0 && j >= 0 && ap[i] == bp[j] {
+		i--
+		j--
+	}
+	if i < 0 || j < 0 {
+		return false
+	}
+	p := ap[i].parent
+	if p == nil || p != bp[j].parent {
+		return false
+	}
+	ia, ib := slices.Index(p.children, ap[i]), slices.Index(p.children, bp[j])
+	return ia >= 0 && ib > ia
 }
 
 // surfaceBounds returns v's frame in the surface, through its ancestors'

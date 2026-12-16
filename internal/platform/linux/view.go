@@ -660,32 +660,70 @@ func (w *window) pressOutsideHit(v *view, at driver.Point) (notify, consume bool
 }
 
 // pressOutsideConsumes reports whether an open overlay will absorb a primary
-// press at at via EventPressOutside.
+// press at at via EventPressOutside. A press on an overlay above it, such as
+// a submenu of an open menu, reaches that overlay instead.
 func (w *window) pressOutsideConsumes(at driver.Point) bool {
-	for _, v := range w.views {
-		if _, consume := w.pressOutsideHit(v, at); consume {
-			return true
-		}
-	}
-	return false
+	return w.pressOutsideAt(at, false)
 }
 
 // pressOutside reports a press at at to each view that asks for presses
-// outside it and does not contain the point, returning whether any overlay
+// outside it and does not contain the point, returning whether an overlay
 // absorbed the press.
 func (w *window) pressOutside(at driver.Point) bool {
+	return w.pressOutsideAt(at, true)
+}
+
+// pressOutsideAt reports the outside-press events for at when dispatch is
+// true, and whether an overlay absorbed the press either way.
+func (w *window) pressOutsideAt(at driver.Point, dispatch bool) bool {
+	root := w.view(w.root)
+	var top *view
+	if root != nil {
+		top = viewAt(root, at, func(*view) bool { return true })
+	}
 	consumed := false
 	for _, v := range w.views {
 		notify, consume := w.pressOutsideHit(v, at)
 		if !notify {
 			continue
 		}
-		if consume {
+		if consume && !aboveInTree(v, top) {
 			consumed = true
 		}
-		w.engine.Dispatch(driver.Event{Kind: driver.EventPressOutside, ID: v.id, Point: at})
+		if dispatch {
+			w.engine.Dispatch(driver.Event{Kind: driver.EventPressOutside, ID: v.id, Point: at})
+		}
 	}
 	return consumed
+}
+
+// aboveInTree reports whether b is drawn above a: it is in a sibling that
+// comes after a's among their common ancestor's children.
+func aboveInTree(a, b *view) bool {
+	if a == nil || b == nil || a == b {
+		return false
+	}
+	var ap, bp []*view
+	for n := a; n != nil; n = n.parent {
+		ap = append(ap, n)
+	}
+	for n := b; n != nil; n = n.parent {
+		bp = append(bp, n)
+	}
+	i, j := len(ap)-1, len(bp)-1
+	for i >= 0 && j >= 0 && ap[i] == bp[j] {
+		i--
+		j--
+	}
+	if i < 0 || j < 0 {
+		return false
+	}
+	p := ap[i].parent
+	if p == nil || p != bp[j].parent {
+		return false
+	}
+	ia, ib := slices.Index(p.children, ap[i]), slices.Index(p.children, bp[j])
+	return ia >= 0 && ib > ia
 }
 
 // contextMenu reports a secondary click at p to the view under it that
